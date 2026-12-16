@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { X } from "lucide-react";
-import { navigate } from "raviger";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export default function EAusdhadhiDeliveryEdit({
   locationId,
   deliveryOrderId,
 }: Props) {
+  const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { supplierMappings } = useInstituteMapping();
   const [name, setName] = useState("");

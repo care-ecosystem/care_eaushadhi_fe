@@ -1,38 +1,38 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
+import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 
-interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
-  checked?: boolean
-  onCheckedChange?: (checked: boolean) => void
+import { CheckIcon, MinusIcon } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+function Switch({
+  className,
+  size = "default",
+  ...props
+}: SwitchPrimitive.Root.Props & {
+  size?: "sm" | "default";
+}) {
+  return (
+    <SwitchPrimitive.Root
+      data-slot="switch"
+      data-size={size}
+      className={cn(
+        "peer group/switch hit-area-x-3 hit-area-y-2 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 relative inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-3 aria-invalid:ring-3 data-disabled:cursor-not-allowed data-disabled:opacity-50 h-(--switch-height) w-(--switch-width)",
+        size === "sm"
+          ? "[--switch-height:--spacing(5)] [--switch-width:36px] md:[--switch-height:--spacing(4.5)] md:[--switch-width:32px]"
+          : "[--switch-height:31px] [--switch-width:53px] md:[--switch-height:--spacing(6)] md:[--switch-width:42px]",
+        className,
+      )}
+      {...props}
+    >
+      <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
+        className="bg-background dark:data-checked:bg-primary-foreground dark:data-unchecked:bg-foreground/80 pointer-events-none relative flex items-center justify-center rounded-full shadow-md ring-0 transition-transform group-data-[size=default]/switch:size-[28px] group-data-[size=sm]/switch:size-4.5 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-5px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0 md:group-data-[size=default]/switch:size-[22px] md:group-data-[size=sm]/switch:size-4 md:group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-4px)]"
+      >
+        <CheckIcon className="text-primary-900 dark:text-primary-400 absolute transition-opacity duration-100 group-data-checked/switch:opacity-100 group-data-unchecked/switch:opacity-0 group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3" />
+        <MinusIcon className="text-soft-foreground dark:text-placeholder-foreground absolute transition-opacity duration-100 group-data-checked/switch:opacity-0 group-data-unchecked/switch:opacity-100 group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3" />
+      </SwitchPrimitive.Thumb>
+    </SwitchPrimitive.Root>
+  );
 }
 
-const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
-  ({ className, checked = false, onCheckedChange, ...props }, ref) => {
-    return (
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        ref={ref}
-        onClick={() => onCheckedChange?.(!checked)}
-        style={{ width: '44px', minWidth: '44px' }}
-        className={cn(
-          "peer inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 p-0.5",
-          checked ? "bg-green-600" : "bg-gray-200",
-          className
-        )}
-        {...props}
-      >
-        <span
-          className="pointer-events-none block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform"
-          style={{
-            transform: checked ? "translateX(20px)" : "translateX(0px)",
-          }}
-        />
-      </button>
-    )
-  }
-)
-Switch.displayName = "Switch"
-
-export { Switch }
+export { Switch };

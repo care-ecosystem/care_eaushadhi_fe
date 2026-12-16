@@ -1,20 +1,17 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { navigate } from "raviger";
 import dayjs from "dayjs";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function navigateToDeliveryPrint(
+export function getDeliveryPrintPath(
   facilityId: string,
   locationId: string,
   deliveryId: string,
 ) {
-  navigate(
-    `/facility/${facilityId}/locations/${locationId}/inventory/external/deliveries/incoming/${deliveryId}/print`,
-  );
+  return `/facility/${facilityId}/locations/${locationId}/inventory/external/deliveries/incoming/${deliveryId}/print`;
 }
 
 /**

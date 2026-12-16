@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { navigate } from "raviger";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
 import { DownloadIcon } from "lucide-react";
@@ -13,6 +13,7 @@ export default function EAusdhadhiTriggerButton({
   facilityId,
   locationId,
 }: Props) {
+  const navigate = useAppNavigate();
   const { t } = useTranslation(I18NNAMESPACE);
   return (
     <Button

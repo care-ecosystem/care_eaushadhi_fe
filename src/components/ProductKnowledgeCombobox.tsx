@@ -76,7 +76,7 @@ const ProductKnowledgeCombobox: FC<ProductKnowledgeComboboxProps> = ({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) p-0"
+        className="w-(--anchor-width) p-0"
       >
         <div className="flex h-9 items-center gap-2 border-b border-gray-200 px-3">
           <SearchIcon className="size-4 shrink-0 opacity-50" />

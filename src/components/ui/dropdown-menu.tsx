@@ -1,64 +1,195 @@
-import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import * as React from "react";
 
+import {
+  fieldTriggerLayout,
+  fieldTriggerSurface,
+  triggerFocus,
+} from "@/components/ui/field-trigger-styles";
+import {
+  isMenuSelectionCanceled,
+  menuFinalFocus,
+  menuSelectionHandler,
+  menuTriggerNativeButton,
+  resolveMenuChild,
+} from "@/components/ui/menu-compat";
 import { cn } from "@/lib/utils";
 
-function DropdownMenu({
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+type RenderProp =
+  | React.ReactElement
+  | ((props: unknown, state: unknown) => React.ReactElement)
+  | undefined;
+
+function resolveAsChild(
+  asChild: boolean | undefined,
+  children: React.ReactNode,
+  render: RenderProp,
+  className?: string,
+): { render: RenderProp; children: React.ReactNode } {
+  if (asChild && React.isValidElement(children)) {
+    const child = children as React.ReactElement<{
+      children?: React.ReactNode;
+      className?: string;
+      [key: string]: unknown;
+    }>;
+    const {
+      children: extractedChildren,
+      className: childClassName,
+      ...restProps
+    } = child.props;
+    return {
+      render: React.createElement(child.type as React.ElementType, {
+        ...restProps,
+        className: cn(childClassName, className),
+      }),
+      children: extractedChildren,
+    };
+  }
+  return { render, children };
 }
 
-function DropdownMenuTrigger({
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+function DropdownMenu({ onOpenChange, ...props }: MenuPrimitive.Root.Props) {
   return (
-    <DropdownMenuPrimitive.Trigger
-      data-slot="dropdown-menu-trigger"
+    <MenuPrimitive.Root
+      data-slot="dropdown-menu"
       {...props}
+      onOpenChange={(open, details) => {
+        if (!open && isMenuSelectionCanceled(details)) return;
+        onOpenChange?.(open, details);
+      }}
     />
+  );
+}
+
+
+function DropdownMenuTrigger({
+  appearance = "unstyled",
+  asChild,
+  nativeButton,
+  render,
+  children,
+  className,
+  ...props
+}: Omit<MenuPrimitive.Trigger.Props, "render" | "className"> & {
+  appearance?: "unstyled" | "field" | "icon";
+  asChild?: boolean;
+  render?: RenderProp;
+  className?: string;
+}) {
+  const usesChild = asChild && React.isValidElement(children);
+  const resolved = resolveAsChild(usesChild, children, render, className);
+  const triggerClassName =
+    resolved.render || appearance === "unstyled"
+      ? className
+      : cn(
+          "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm transition-colors [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+          appearance === "icon"
+            ? "size-9 text-muted-foreground outline-0 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-expanded:bg-muted aria-expanded:text-foreground"
+            : cn(fieldTriggerLayout, fieldTriggerSurface, triggerFocus),
+          className,
+        );
+  return (
+    <MenuPrimitive.Trigger
+      data-slot="dropdown-menu-trigger"
+      nativeButton={nativeButton ?? menuTriggerNativeButton(resolved.render)}
+      render={resolved.render}
+      className={usesChild ? undefined : triggerClassName}
+      {...props}
+    >
+      {resolved.children}
+    </MenuPrimitive.Trigger>
   );
 }
 
 function DropdownMenuContent({
   className,
+  onCloseAutoFocus,
+  finalFocus,
+  collisionPadding,
+  collisionAvoidance,
+  avoidCollisions = true,
+  align = "start",
+  alignOffset = 0,
+  side = "bottom",
   sideOffset = 4,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: MenuPrimitive.Popup.Props &
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "collisionPadding"
+    | "collisionAvoidance"
+  > & {
+    onCloseAutoFocus?: (event: Event) => void;
+    avoidCollisions?: boolean;
+  }) {
   return (
-    <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content
-        data-slot="dropdown-menu-content"
+    <MenuPrimitive.Portal>
+      <MenuPrimitive.Positioner
+        className="isolate z-50 outline-none"
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
         sideOffset={sideOffset}
-        className={cn(
-          "bg-white text-gray-950 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-gray-200 p-1 shadow-md dark:bg-gray-950 dark:text-gray-50 dark:border-gray-800",
-          className,
-        )}
-        {...props}
-      />
-    </DropdownMenuPrimitive.Portal>
+        collisionPadding={collisionPadding}
+        collisionAvoidance={
+          avoidCollisions
+            ? collisionAvoidance
+            : { side: "none", align: "none", fallbackAxisSide: "none" }
+        }
+      >
+        <MenuPrimitive.Popup
+          finalFocus={
+            onCloseAutoFocus ? menuFinalFocus(onCloseAutoFocus) : finalFocus
+          }
+          data-slot="dropdown-menu-content"
+          className={cn(
+            "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-[0.97] data-open:zoom-in-[0.97] ring-foreground/10 bg-popover text-popover-foreground z-50 max-h-(--available-height) w-max max-w-(--available-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md p-1 shadow-md ring-1 duration-100 outline-none [animation-timing-function:cubic-bezier(0.23,1,0.32,1)] data-closed:overflow-hidden data-closed:duration-75 data-closed:[animation-timing-function:ease-in]",
+            className,
+          )}
+          {...props}
+        />
+      </MenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
   );
 }
 
+
 function DropdownMenuItem({
   className,
+  onSelect,
+  onClick,
+  asChild,
+  nativeButton,
+  children,
+  render,
   inset,
   variant = "default",
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
+}: Omit<MenuPrimitive.Item.Props, "onSelect"> & {
+  onSelect?: (event: Event) => void;
+  asChild?: boolean;
   inset?: boolean;
   variant?: "default" | "destructive";
 }) {
+  const resolved = resolveMenuChild(asChild, children, render);
   return (
-    <DropdownMenuPrimitive.Item
+    <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "focus:bg-gray-100 focus:text-gray-900 data-[variant=destructive]:text-red-500 data-[variant=destructive]:focus:bg-red-500/10 dark:data-[variant=destructive]:focus:bg-red-500/20 data-[variant=destructive]:focus:text-red-500 data-[variant=destructive]:*:[svg]:!text-destructive [&_svg:not([class*='text-'])]:text-gray-500 relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 dark:focus:bg-gray-800 dark:focus:text-gray-50 dark:data-[variant=destructive]:text-red-900 dark:data-[variant=destructive]:focus:bg-red-900/10 dark:dark:data-[variant=destructive]:focus:bg-red-900/20 dark:data-[variant=destructive]:focus:text-red-900 dark:[&_svg:not([class*='text-'])]:text-gray-400",
+        "focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive group/dropdown-menu-item relative flex min-h-11 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-8 md:min-h-10 md:px-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
+      nativeButton={nativeButton ?? menuTriggerNativeButton(resolved.render)}
+      render={resolved.render}
+      children={resolved.children}
       {...props}
+      onClick={menuSelectionHandler(onSelect, onClick)}
     />
   );
 }

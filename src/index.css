@@ -1,9 +1,15 @@
-
 @config '../tailwind.config.js';
+@source not '../tailwind.config.js';
 
-.plugtest-container {
-  @import 'tailwindcss';
+@layer theme, base, components, utilities;
+
+.eaushadhi-container {
+  @import 'tailwindcss/theme.css' layer(theme);
+  @import 'tailwindcss/preflight.css' layer(base);
+  @import 'tailwindcss/utilities.css' layer(utilities);
 }
+
+@import "tw-animate-css";
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
@@ -18,7 +24,21 @@
   ::after,
   ::before,
   ::backdrop,
-  ::file-selector-button {
+  ::file-selector-button,
+  .eaushadhi-container,
+  .eaushadhi-container *,
+  .eaushadhi-container ::after,
+  .eaushadhi-container ::before,
+  .eaushadhi-container ::backdrop,
+  .eaushadhi-container ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* From care_fe's careui.css; used by the button base classes. */
+@utility rounded-squircle-lg {
+  @supports (corner-shape: superellipse(1.6)) {
+    @apply rounded-lg!;
+    corner-shape: superellipse(1.6);
   }
 }
