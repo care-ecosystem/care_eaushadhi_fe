@@ -1,13 +1,13 @@
 import { useMemo, useCallback } from "react";
 import { ChevronLeft, Printer } from "lucide-react";
-import { navigate } from "raviger";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import AddSupplyDeliveryForm from "@/pages/AddSupplyDeliveryForm";
-import { navigateToDeliveryPrint } from "@/lib/utils";
+import { getDeliveryPrintPath } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
 import {
@@ -86,6 +86,7 @@ export default function EAusdhadhiDeliveryShow({
   locationId,
   deliveryOrderId,
 }: Props) {
+  const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { t } = useTranslation(I18NNAMESPACE);
   // ──────────────────────────────────────────────────────────────────────────
@@ -105,7 +106,7 @@ export default function EAusdhadhiDeliveryShow({
     navigate(
       `/facility/${facilityId}/locations/${locationId}/inventory/external/deliveries/incoming`,
     );
-  }, [facilityId, locationId]);
+  }, [facilityId, locationId, navigate]);
   // Fetch delivery order
   const { data: deliveryOrder, isLoading } = useQuery({
     queryKey: ["deliveryOrder", deliveryOrderId],
@@ -239,7 +240,7 @@ export default function EAusdhadhiDeliveryShow({
           <Button
             variant="outline"
             onClick={() =>
-              navigateToDeliveryPrint(facilityId, locationId, deliveryOrderId)
+              navigate(getDeliveryPrintPath(facilityId, locationId, deliveryOrderId))
             }
             className="flex items-center gap-2"
           >
@@ -294,37 +295,29 @@ export default function EAusdhadhiDeliveryShow({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {/* Mark as Entered in Error */}
-                <DropdownMenuItem asChild>
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      updateStatus({
-                        status: "entered_in_error",
-                        note: "",
-                      })
-                    }
-                    disabled={isUpdating}
-                    className="w-full justify-start"
-                  >
-                    <span>{t("delivery_show_mark_entered_in_error")}</span>
-                  </Button>
+                <DropdownMenuItem
+                  onClick={() =>
+                    updateStatus({
+                      status: "entered_in_error",
+                      note: "",
+                    })
+                  }
+                  disabled={isUpdating}
+                >
+                  <span>{t("delivery_show_mark_entered_in_error")}</span>
                 </DropdownMenuItem>
 
                 {/* Mark as Abandoned */}
-                <DropdownMenuItem asChild>
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      updateStatus({
-                        status: "abandoned",
-                        note: "",
-                      })
-                    }
-                    disabled={isUpdating}
-                    className="w-full justify-start"
-                  >
-                    <span>{t("delivery_show_mark_abandoned")}</span>
-                  </Button>
+                <DropdownMenuItem
+                  onClick={() =>
+                    updateStatus({
+                      status: "abandoned",
+                      note: "",
+                    })
+                  }
+                  disabled={isUpdating}
+                >
+                  <span>{t("delivery_show_mark_abandoned")}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

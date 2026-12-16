@@ -331,7 +331,7 @@ const ProductMappings: FC<ProductMappingsProps> = ({
         </div>
       ) : (
         <div className="border border-gray-200 rounded-lg bg-white overflow-x-auto">
-          <Table className="table-fixed min-w-[720px]">
+          <Table className="table-fixed min-w-180">
             <TableHeader className="bg-gray-50 border-b border-gray-200">
               <TableRow className="hover:bg-gray-50">
                 <TableHead className="text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 w-[30%]">
@@ -359,31 +359,31 @@ const ProductMappings: FC<ProductMappingsProps> = ({
                 <TableRow key={mapping.id} className="hover:bg-gray-50">
                   <TableCell className="px-4 py-3 text-gray-900">
                     <div>
-                      <p className="font-medium break-words">
+                      <p className="font-medium wrap-break-word">
                         {mapping.product_knowledge?.name || "—"}
                       </p>
-                      <p className="text-xs text-gray-500 break-words">
+                      <p className="text-xs text-gray-500 wrap-break-word">
                         {t("create_pk_field_slug")}: {mapping.product_knowledge?.slug_config?.slug_value || "—"}
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 break-words">
+                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
                     {mapping.product_knowledge?.category?.title || "—"}
                   </TableCell>
                   <TableCell className="px-4 py-3">
                     <div>
-                      <p className="font-medium text-gray-900 break-words">
+                      <p className="font-medium text-gray-900 wrap-break-word">
                         {mapping.eaushadhi_drug_name}
                       </p>
-                      <p className="text-xs text-gray-500 break-words">
+                      <p className="text-xs text-gray-500 wrap-break-word">
                         {t("drug_id_label")}: {mapping.eaushadhi_drug_id}
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 break-words">
+                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
                     {mapping.created_by?.first_name} {mapping.created_by?.last_name}
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 break-words">
+                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
                     {formatDateTime(mapping.created_date)}
                   </TableCell>
                   <TableCell className="px-4 py-3">

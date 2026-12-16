@@ -1,5 +1,5 @@
 import { ChevronLeft, Loader2Icon, RefreshCw, PencilLine, EllipsisVertical } from "lucide-react";
-import { navigate } from "raviger";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
@@ -117,6 +117,7 @@ export default function EAusdhadhiInwardFetch({
   locationId,
   deliveryOrderId,
 }: Props) {
+  const navigate = useAppNavigate();
   const queryClient = useQueryClient();
   const { t } = useTranslation(I18NNAMESPACE);
   const { meta } = useInstituteMapping();
@@ -318,7 +319,7 @@ export default function EAusdhadhiInwardFetch({
     const record = inwardRecords?.results[0];
     if (!record) return;
     navigate(`${addManuallyBasePath}?inward_record_id=${record.id}`);
-  }, [inwardUIState, inwardRecords, addManuallyBasePath]);
+  }, [inwardUIState, inwardRecords, addManuallyBasePath, navigate]);
 
   // ── Handlers ────────────────────────────────────────────────────────────
   function handleRetry() {
@@ -507,37 +508,29 @@ export default function EAusdhadhiInwardFetch({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {/* Mark as Entered in Error */}
-              <DropdownMenuItem asChild>
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    updateStatus({
-                      status: "entered_in_error",
-                      note: "",
-                    })
-                  }
-                  disabled={isUpdating}
-                  className="w-full justify-start"
-                >
-                  <span>{t("delivery_show_mark_entered_in_error")}</span>
-                </Button>
+              <DropdownMenuItem
+                onClick={() =>
+                  updateStatus({
+                    status: "entered_in_error",
+                    note: "",
+                  })
+                }
+                disabled={isUpdating}
+              >
+                <span>{t("delivery_show_mark_entered_in_error")}</span>
               </DropdownMenuItem>
 
               {/* Mark as Abandoned */}
-              <DropdownMenuItem asChild>
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    updateStatus({
-                      status: "abandoned",
-                      note: "",
-                    })
-                  }
-                  disabled={isUpdating}
-                  className="w-full justify-start"
-                >
-                  <span>{t("delivery_show_mark_abandoned")}</span>
-                </Button>
+              <DropdownMenuItem
+                onClick={() =>
+                  updateStatus({
+                    status: "abandoned",
+                    note: "",
+                  })
+                }
+                disabled={isUpdating}
+              >
+                <span>{t("delivery_show_mark_abandoned")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

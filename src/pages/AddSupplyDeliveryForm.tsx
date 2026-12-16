@@ -13,15 +13,20 @@ import {
   useMutation,
   keepPreviousData,
 } from "@tanstack/react-query";
-import { Popover } from "radix-ui";
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import * as SelectPrimitive from "@radix-ui/react-select";
+import { Select as SelectPrimitive } from "@base-ui/react/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -778,14 +783,14 @@ function CreateProductKnowledgeDialog({
               {t("create_pk_field_dosage_form")}{" "}
               <span className="text-red-500">*</span>
             </Label>
-            <Popover.Root
+            <Popover
               open={dosageFormOpen}
-              onOpenChange={(o) => {
+              onOpenChange={(o: boolean) => {
                 setDosageFormOpen(o);
                 if (!o) setDosageFormSearch("");
               }}
             >
-              <Popover.Trigger asChild>
+              <PopoverTrigger asChild>
                 <button
                   type="button"
                   id="pk-dosage-form"
@@ -805,11 +810,11 @@ function CreateProductKnowledgeDialog({
                   </span>
                   <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
                 </button>
-              </Popover.Trigger>
-              <Popover.Content
+              </PopoverTrigger>
+              <PopoverContent
                 align="start"
                 sideOffset={4}
-                className="z-50 w-(--radix-popover-trigger-width) rounded-md border border-gray-200 bg-white text-gray-950 shadow-md"
+                className="z-50 w-(--anchor-width) gap-0 rounded-md border border-gray-200 bg-white p-0 text-gray-950 shadow-md"
               >
                 <div className="relative border-b border-gray-200 p-1">
                   <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" />
@@ -853,8 +858,8 @@ function CreateProductKnowledgeDialog({
                     </button>
                   ))}
                 </div>
-              </Popover.Content>
-            </Popover.Root>
+              </PopoverContent>
+            </Popover>
             {errors.dosageForm && (
               <p className="text-xs text-red-500">{errors.dosageForm}</p>
             )}
@@ -980,7 +985,7 @@ function ProductMappingSelector({
         </SelectTrigger>
         <SelectContent
           position="popper"
-          className="w-(--radix-select-trigger-width)"
+          className="w-(--anchor-width)"
         >
           {!isSearching && searchResults.length === 0 && (
             <div className="flex flex-col items-center gap-2 py-4 px-2">
@@ -2187,7 +2192,7 @@ function VirtualizedDeliveryTable({
   paginationInProgress: boolean;
   onCancel: () => void;
   onSave: () => void;
-  t: (key: string, opts?: any) => string;
+  t: TFunction<typeof I18NNAMESPACE>;
   discrepancies: DiscrepancyItem[];
   setDiscrepancies: (d: DiscrepancyItem[]) => void;
   isMarkingErrors: boolean;
