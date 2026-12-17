@@ -56,7 +56,8 @@ module.exports = {
         "strong-border": "var(--strong-border, oklch(87% 0 none))",
         "soft-border": "var(--soft-border, oklch(97% 0 none))",
         "stronger-border": "var(--stronger-border, oklch(70.8% 0 none))",
-        "placeholder-foreground": "var(--placeholder-foreground, oklch(55.6% 0 none))",
+        "placeholder-foreground":
+          "var(--placeholder-foreground, oklch(55.6% 0 none))",
         input: "var(--input, oklch(87% 0 none))",
         ring: "var(--ring, oklch(59.6% 0.145 163.225))",
         card: "var(--card, #fff)",
@@ -66,7 +67,8 @@ module.exports = {
         accent: "var(--accent, oklch(97% 0 none))",
         "accent-foreground": "var(--accent-foreground, oklch(20.5% 0 none))",
         destructive: "var(--destructive, oklch(57.7% 0.245 27.325))",
-        "destructive-foreground": "var(--destructive-foreground, oklch(97.1% 0.013 17.38))",
+        "destructive-foreground":
+          "var(--destructive-foreground, oklch(97.1% 0.013 17.38))",
         "disabled-foreground": "var(--disabled-foreground, oklch(87% 0 none))",
         "inverse-foreground": "var(--inverse-foreground, #fff)",
         "inverse-border": "var(--inverse-border, #fff)",
@@ -95,9 +97,21 @@ module.exports = {
             WebkitMaskPosition: "0% 0%",
           },
         },
+        // From care_fe's careui.css; used by Sheet when a non-dismissible
+        // sheet's backdrop is clicked.
+        "sheet-shake": {
+          "0%, 100%": { transform: "translateX(0) rotate(0deg)" },
+          "15%": { transform: "translateX(-4px) rotate(-6deg)" },
+          "30%": { transform: "translateX(4px) rotate(6deg)" },
+          "45%": { transform: "translateX(-3px) rotate(-4deg)" },
+          "60%": { transform: "translateX(3px) rotate(4deg)" },
+          "75%": { transform: "translateX(-2px) rotate(-2deg)" },
+          "90%": { transform: "translateX(2px) rotate(2deg)" },
+        },
       },
       animation: {
         "fill-up": "fill-up 2s ease-out forwards",
+        "sheet-shake": "sheet-shake 0.4s ease",
       },
     },
   },

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { X } from "lucide-react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { CalendarIcon, X } from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -18,7 +18,11 @@ import { HttpMethod } from "@/apis/types";
 import { useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
 import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
-import { formatDateForEaushadhiAPI, formatDateForURL } from "@/lib/utils";
+import {
+  formatDateForEaushadhiAPI,
+  formatDateForURL,
+  formatDateTime,
+} from "@/lib/utils";
 
 interface Props {
   facilityId: string;
@@ -60,6 +64,18 @@ export default function EAusdhadhiDeliveryCreate({
   const [supplier, setSupplier] = useState("");
   const [note, setNote] = useState("");
   const [inwardDate, setInwardDate] = useState(getTodayFormatted());
+  const inwardDatePickerRef = useRef<HTMLInputElement>(null);
+
+  const openInwardDatePicker = () => {
+    const picker = inwardDatePickerRef.current;
+    if (!picker || picker.disabled) return;
+    try {
+      picker.showPicker();
+    } catch {
+      picker.focus();
+      picker.click();
+    }
+  };
   const returnPath = `/facility/${facilityId}/locations/${locationId}/inventory/external/deliveries/incoming`;
 
   useEffect(() => {
@@ -262,17 +278,45 @@ export default function EAusdhadhiDeliveryCreate({
         {/* Inward Date */}
         <div className="grid sm:grid-cols-2 gap-4 items-start">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-900">
+            <label
+              htmlFor="inward-date"
+              className="text-sm font-medium text-gray-900"
+            >
               {t("fetch_page_inward_date_label")}{" "}
               <span className="text-red-500">*</span>
             </label>
-            <Input
-              type="date"
-              className="h-9 bg-white"
-              value={inwardDate}
-              onChange={(e) => setInwardDate(e.target.value)}
-              disabled={meta?.disable_inward_date}
-            />
+            <div className="relative">
+              <input
+                ref={inwardDatePickerRef}
+                type="date"
+                tabIndex={-1}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0"
+                value={inwardDate}
+                onChange={(e) => setInwardDate(e.target.value)}
+                disabled={meta?.disable_inward_date}
+              />
+              <Input
+                id="inward-date"
+                type="text"
+                readOnly
+                placeholder="DD/MM/YYYY"
+                className="relative h-9 cursor-pointer bg-white pr-9"
+                value={inwardDate ? formatDateTime(inwardDate) : ""}
+                onClick={openInwardDatePicker}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openInwardDatePicker();
+                  }
+                }}
+                disabled={meta?.disable_inward_date}
+              />
+              <CalendarIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-gray-500"
+              />
+            </div>
             <p className="text-xs text-gray-500">
               {meta?.disable_inward_date
                 ? t("fetch_page_inward_date_disabled_hint")

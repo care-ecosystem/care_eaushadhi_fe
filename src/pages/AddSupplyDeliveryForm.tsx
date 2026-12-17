@@ -13,12 +13,16 @@ import {
   useMutation,
   keepPreviousData,
 } from "@tanstack/react-query";
-import { ChevronDownIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/button";
+import {
+  fieldTriggerSurface,
+  triggerFocus,
+} from "@/components/ui/field-trigger-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
@@ -536,6 +540,9 @@ function CreateProductKnowledgeDialog({
   const [dosageFormSearchDebounced, setDosageFormSearchDebounced] =
     useState("");
   const [dosageFormOpen, setDosageFormOpen] = useState(false);
+  const [highlightedDosageForm, setHighlightedDosageForm] = useState<
+    string | undefined
+  >();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -588,9 +595,14 @@ function CreateProductKnowledgeDialog({
         request<{
           results: Array<{ code: string; display: string; system: string }>;
         }>(
-          `/api/v1/valueset/system-medication-form-codes/expand/`,
+          `/api/v1/valueset/expand_slug/`,
           HttpMethod.POST,
-          { search: dosageFormSearchDebounced, count: 10 },
+          {
+            slug: "system-medication-form-codes",
+            facility: facilityId,
+            search: dosageFormSearchDebounced,
+            count: 10,
+          },
         ),
       enabled: open && dosageFormOpen,
       placeholderData: keepPreviousData,
@@ -674,7 +686,7 @@ function CreateProductKnowledgeDialog({
           <DialogTitle>{t("create_pk_title")}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="min-w-0 space-y-4 py-2">
           <div className="space-y-1">
             <Label htmlFor="pk-name">
               {t("create_pk_field_name")}{" "}
@@ -787,6 +799,7 @@ function CreateProductKnowledgeDialog({
               open={dosageFormOpen}
               onOpenChange={(o: boolean) => {
                 setDosageFormOpen(o);
+                setHighlightedDosageForm(o ? dosageForm?.code : undefined);
                 if (!o) setDosageFormSearch("");
               }}
             >
@@ -796,19 +809,23 @@ function CreateProductKnowledgeDialog({
                   id="pk-dosage-form"
                   role="combobox"
                   aria-expanded={dosageFormOpen}
-                  className="border-gray-300 focus-visible:border-gray-950 focus-visible:ring-gray-950/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none focus-visible:ring-[3px]"
+                  className={cn(
+                    fieldTriggerSurface,
+                    triggerFocus,
+                    "flex min-h-9 w-full min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-[color,box-shadow]",
+                  )}
                 >
                   <span
                     className={cn(
-                      "line-clamp-1",
-                      !dosageForm && "text-gray-500",
+                      "min-w-0 flex-1 whitespace-normal wrap-break-word",
+                      !dosageForm && "text-placeholder-foreground",
                     )}
                   >
                     {dosageForm
                       ? `${dosageForm.display} (${dosageForm.code})`
                       : t("create_pk_select_dosage_form")}
                   </span>
-                  <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+                  <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 shrink-0" />
                 </button>
               </PopoverTrigger>
               <PopoverContent
@@ -841,7 +858,15 @@ function CreateProductKnowledgeDialog({
                     <button
                       type="button"
                       key={form.code}
-                      className="focus:bg-gray-100 hover:bg-gray-100 block w-full cursor-default rounded-sm px-2 py-1.5 text-left text-sm outline-hidden"
+                      role="option"
+                      aria-selected={form.code === dosageForm?.code}
+                      onMouseEnter={() => setHighlightedDosageForm(form.code)}
+                      onFocus={() => setHighlightedDosageForm(form.code)}
+                      className={cn(
+                        "relative block w-full cursor-default rounded-sm py-1.5 pl-2 pr-8 text-left text-sm outline-hidden",
+                        form.code === highlightedDosageForm &&
+                          "bg-accent text-accent-foreground",
+                      )}
                       onClick={() => {
                         setDosageForm({
                           code: form.code,
@@ -855,6 +880,11 @@ function CreateProductKnowledgeDialog({
                       }}
                     >
                       {form.display} ({form.code})
+                      {form.code === dosageForm?.code && (
+                        <span className="pointer-events-none absolute right-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center">
+                          <CheckIcon className="size-4" />
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

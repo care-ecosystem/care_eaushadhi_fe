@@ -4,8 +4,18 @@ import { HttpMethod } from "@/apis/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { PlusCircle, X, ChevronDown, Check, Trash2 } from "lucide-react";
+import { PlusCircle, ChevronDown, Check, Trash2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -70,8 +80,13 @@ function getPluginConfig(): PlugConfigMeta | null {
       console.warn(`Plugin config not found for slug: ${PLUGIN_SLUG}`);
       return null;
     }
-    const config = window.__CARE_PLUGIN_RUNTIME__.meta[PLUGIN_SLUG] as PlugConfigMeta;
-    console.log(`Loaded plugin config from runtime for slug: "${PLUGIN_SLUG}"`, config);
+    const config = window.__CARE_PLUGIN_RUNTIME__.meta[
+      PLUGIN_SLUG
+    ] as PlugConfigMeta;
+    console.log(
+      `Loaded plugin config from runtime for slug: "${PLUGIN_SLUG}"`,
+      config,
+    );
     return config;
   } catch (error) {
     console.warn("Error accessing plugin runtime config:", error);
@@ -180,6 +195,7 @@ export default function InstituteMappingAdmin() {
   // Mapping and data state
   const [selectedMapping, setSelectedMapping] =
     useState<InstituteMapping | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [supplierRows, setSupplierRows] = useState<SupplierMapping[]>([]);
   const [newSupplierRows, setNewSupplierRows] = useState<NewSupplierRow[]>([]);
 
@@ -210,7 +226,10 @@ export default function InstituteMappingAdmin() {
    * Check if a field is enabled in plugin config
    */
   const fieldEnabled = (fieldKey: string): boolean => {
-    return pluginConfig?.config?.[fieldKey as keyof typeof pluginConfig.config] === true;
+    return (
+      pluginConfig?.config?.[fieldKey as keyof typeof pluginConfig.config] ===
+      true
+    );
   };
 
   /**
@@ -244,7 +263,10 @@ export default function InstituteMappingAdmin() {
     ];
 
     if (selectedSuppliers.length === 0) {
-      toast.error(t("drawer_at_least_one_supplier_required") || "At least one supplier must be selected");
+      toast.error(
+        t("drawer_at_least_one_supplier_required") ||
+          "At least one supplier must be selected",
+      );
       return false;
     }
     return true;
@@ -291,8 +313,6 @@ export default function InstituteMappingAdmin() {
     );
   };
 
-
-
   // ─── Mutations ─────────────────────────────────────────────────────────
   const { mutate: saveMapping, isPending: isSaving } = useMutation({
     mutationFn: () =>
@@ -329,12 +349,12 @@ export default function InstituteMappingAdmin() {
         queryClient.invalidateQueries({
           queryKey: ["institute-mappings-admin"],
         });
-        setSelectedMapping(null);
+        setDrawerOpen(false);
       } catch (error) {
         console.error("Error updating supplier mappings:", error);
         toast.error(
           t("drawer_supplier_mapping_update_error") ||
-          "Failed to update supplier mappings",
+            "Failed to update supplier mappings",
         );
       }
     },
@@ -374,26 +394,54 @@ export default function InstituteMappingAdmin() {
             supplier_mappings: combinedSupplierMappings,
           },
         );
-        
+
         toast.success(t("drawer_mapping_created"));
         queryClient.invalidateQueries({
           queryKey: ["institute-mappings-admin"],
         });
-        setSelectedMapping(null);
+        setDrawerOpen(false);
       } catch (error) {
         console.error("Error adding supplier mappings to new mapping:", error);
         toast.error(
           t("drawer_supplier_mapping_update_error") ||
-          "Failed to add supplier mappings",
+            "Failed to add supplier mappings",
         );
       }
     },
     onError: () => toast.error(t("drawer_mapping_create_error")),
   });
 
+  const formSnapshot = JSON.stringify({
+    facilityId,
+    instituteId,
+    schemaVersion,
+    credentialsRef,
+    disableInwardDate,
+    manualAddition,
+    allowDeletingInwardAfterFetch,
+    allowUpdatingQuantityAfterReceived,
+    allowCreatingProductKnowledge,
+    supplierRows,
+    newSupplierRows,
+  });
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (drawerOpen && initialFormSnapshot === null) {
+      setInitialFormSnapshot(formSnapshot);
+    }
+  }, [drawerOpen, initialFormSnapshot, formSnapshot]);
+
+  const isFormDirty =
+    initialFormSnapshot !== null && formSnapshot !== initialFormSnapshot;
+
   // ─── Event Handlers ────────────────────────────────────────────────────
   const openDrawer = (m: InstituteMapping) => {
     setSelectedMapping(m);
+    setInitialFormSnapshot(null);
+    setDrawerOpen(true);
     setFacilityId(m.facility_id);
     setInstituteId(m.eaushadhi_institute_id);
     setSchemaVersion(m.schema_version ?? "");
@@ -430,6 +478,8 @@ export default function InstituteMappingAdmin() {
    * Initialize form with one empty supplier row when creating new mapping
    */
   const initializeNewMapping = () => {
+    setInitialFormSnapshot(null);
+    setDrawerOpen(true);
     setSelectedMapping({
       id: "",
       facility_id: "",
@@ -583,31 +633,19 @@ export default function InstituteMappingAdmin() {
       </div>
 
       {/* Drawer */}
-      {selectedMapping && (
-        <div className="fixed inset-0 z-50 flex">
-          <div
-            className="flex-1 bg-black/40"
-            onClick={() => setSelectedMapping(null)}
-          />
-          <div className="w-[420px] bg-white h-full overflow-y-auto shadow-xl flex flex-col">
-            {/* Drawer Header */}
-            <div className="flex items-start justify-between px-6 py-4 border-b border-gray-200">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">
-                  {selectedMapping?.id
-                    ? t("drawer_edit_title")
-                    : t("drawer_add_title")}
-                </h2>
-                <p className="text-sm text-gray-500 mt-0.5">
-                  {t("drawer_subtitle")}
-                </p>
-              </div>
-              <button onClick={() => setSelectedMapping(null)} className="mt-1">
-                <X className="size-5 text-gray-500 hover:text-gray-700" />
-              </button>
-            </div>
+      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <SheetContent size="md" dismissible={!isFormDirty}>
+          <SheetHeader>
+            <SheetTitle>
+              {selectedMapping?.id
+                ? t("drawer_edit_title")
+                : t("drawer_add_title")}
+            </SheetTitle>
+            <SheetDescription>{t("drawer_subtitle")}</SheetDescription>
+          </SheetHeader>
 
-            <div className="px-6 py-5 space-y-8 flex-1">
+          <SheetBody>
+            <div className="space-y-8">
               {/* Institute Details */}
               <div>
                 <h3 className="text-base font-semibold text-gray-900 mb-1">
@@ -741,11 +779,11 @@ export default function InstituteMappingAdmin() {
                                     rows.map((r, i) =>
                                       i === idx
                                         ? {
-                                          ...r,
-                                          supplier_id: id,
-                                          supplier_name: name,
-                                          eaushadhi_warehouse_name: name,
-                                        }
+                                            ...r,
+                                            supplier_id: id,
+                                            supplier_name: name,
+                                            eaushadhi_warehouse_name: name,
+                                          }
                                         : r,
                                     ),
                                   );
@@ -847,11 +885,11 @@ export default function InstituteMappingAdmin() {
                                     rows.map((r, i) =>
                                       i === idx
                                         ? {
-                                          ...r,
-                                          supplier_id: id,
-                                          supplier_name: name,
-                                          eaushadhi_warehouse_name: name,
-                                        }
+                                            ...r,
+                                            supplier_id: id,
+                                            supplier_name: name,
+                                            eaushadhi_warehouse_name: name,
+                                          }
                                         : r,
                                     ),
                                   );
@@ -920,15 +958,15 @@ export default function InstituteMappingAdmin() {
                 {/* Add another supplier - only show if suppliers available */}
                 {suppliers.length >
                   supplierRows.length + newSupplierRows.length && (
-                    <button
-                      type="button"
-                      onClick={addNewSupplierRow}
-                      className="mt-3 w-full flex items-center justify-center gap-1.5 text-sm text-green-700 hover:text-green-800 border border-dashed border-green-300 rounded-lg py-2 hover:bg-green-50 transition-colors"
-                    >
-                      <span className="text-base">+</span>{" "}
-                      {t("drawer_add_supplier")}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={addNewSupplierRow}
+                    className="mt-3 w-full flex items-center justify-center gap-1.5 text-sm text-green-700 hover:text-green-800 border border-dashed border-green-300 rounded-lg py-2 hover:bg-green-50 transition-colors"
+                  >
+                    <span className="text-base">+</span>{" "}
+                    {t("drawer_add_supplier")}
+                  </button>
+                )}
               </div>
 
               <hr className="border-gray-200" />
@@ -1067,55 +1105,51 @@ export default function InstituteMappingAdmin() {
                 </div>
               </div>
             </div>
+          </SheetBody>
 
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setSelectedMapping(null)}
-              >
-                {t("drawer_cancel")}
-              </Button>
-              <Button
-                onClick={() => {
-                  if (!selectedMapping?.id) {
-                    // Validation for new mapping
-                    if (!facilityId) {
-                      toast.error(t("drawer_facility_required"));
-                      return;
-                    }
-                    if (!instituteId) {
-                      toast.error(t("drawer_institute_id_required"));
-                      return;
-                    }
-                    if (fieldEnabled("credentials_ref") && !credentialsRef) {
-                      toast.error(t("drawer_credentials_required"));
-                      return;
-                    }
-                    // Validate supplier mappings - at least one must be selected
-                    if (!validateSupplierMappings()) {
-                      return;
-                    }
-                    createMapping();
+          <SheetFooter>
+            <SheetClose render={<Button variant="outline" />}>
+              {t("drawer_cancel")}
+            </SheetClose>
+            <Button
+              onClick={() => {
+                if (!selectedMapping?.id) {
+                  // Validation for new mapping
+                  if (!facilityId) {
+                    toast.error(t("drawer_facility_required"));
                     return;
                   }
-                  // For existing mappings, also validate suppliers
+                  if (!instituteId) {
+                    toast.error(t("drawer_institute_id_required"));
+                    return;
+                  }
+                  if (fieldEnabled("credentials_ref") && !credentialsRef) {
+                    toast.error(t("drawer_credentials_required"));
+                    return;
+                  }
+                  // Validate supplier mappings - at least one must be selected
                   if (!validateSupplierMappings()) {
                     return;
                   }
-                  saveMapping();
-                }}
-                disabled={isSaving || isCreating}
-                className="!bg-green-700 hover:!bg-green-800 !text-white !opacity-100 flex items-center gap-2"
-              >
-                {isSaving || isCreating
-                  ? t("drawer_saving")
-                  : `✓ ${t("drawer_save_mapping")}`}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+                  createMapping();
+                  return;
+                }
+                // For existing mappings, also validate suppliers
+                if (!validateSupplierMappings()) {
+                  return;
+                }
+                saveMapping();
+              }}
+              disabled={isSaving || isCreating}
+              className="!bg-green-700 hover:!bg-green-800 !text-white !opacity-100 flex items-center gap-2"
+            >
+              {isSaving || isCreating
+                ? t("drawer_saving")
+                : `✓ ${t("drawer_save_mapping")}`}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
