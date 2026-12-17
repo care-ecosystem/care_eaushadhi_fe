@@ -4,11 +4,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { I18NNAMESPACE, POLL_STEP_MS, POLLING_TIMEOUT } from "@/lib/contants";
 import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
+import { formatDateTime } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,13 +72,13 @@ interface InitiateInwardFetchPayload {
   force_refresh: boolean;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  pending: "bg-yellow-100 text-yellow-700",
-  completed: "bg-green-100 text-green-700",
-  abandoned: "bg-red-100 text-red-700",
-  entered_in_error: "bg-red-100 text-red-700",
-};
+const STATUS_BADGE_VARIANTS = {
+  draft: "secondary",
+  pending: "yellow",
+  completed: "green",
+  abandoned: "destructive",
+  entered_in_error: "destructive",
+} as const satisfies Record<DeliveryOrder["status"], BadgeVariant>;
 
 // ── Inward state machine ───────────────────────────────────────────────────
 type InwardUIState =
@@ -170,6 +172,11 @@ export default function EAusdhadhiInwardFetch({
       ),
   });
 
+  // Closed delivery orders (entered in error / abandoned) don't need inward fetching
+  const isDeliveryClosed =
+    deliveryOrder?.status === "entered_in_error" ||
+    deliveryOrder?.status === "abandoned";
+
   // ── Poll inward records ─────────────────────────────────────────────────
   const { data: inwardRecords, isLoading: isInwardLoading } =
     useQuery<InwardRecordsResponse>({
@@ -180,7 +187,7 @@ export default function EAusdhadhiInwardFetch({
           HttpMethod.GET,
           { facility_id: facilityId, inward_date },
         ),
-      enabled: !!inward_date,
+      enabled: !!inward_date && !!deliveryOrder && !isDeliveryClosed,
       refetchInterval: (query) => {
         // Always read from refs — never stale inside this closure
         if (fetchTimedOutRef.current) return false;
@@ -200,6 +207,7 @@ export default function EAusdhadhiInwardFetch({
     });
 
   useEffect(() => {
+    if (isDeliveryClosed) return;
     const record = inwardRecords?.results[0];
 
     if (record?.sync_status === "FAILED") {
@@ -216,7 +224,11 @@ export default function EAusdhadhiInwardFetch({
 
       toast.error(errorMsg);
     }
-  }, [inwardRecords?.results[0]?.sync_status, inwardRecords?.results[0]?.meta]);
+  }, [
+    isDeliveryClosed,
+    inwardRecords?.results[0]?.sync_status,
+    inwardRecords?.results[0]?.meta,
+  ]);
   // ═══════════════════════════════════════════════════════════════════════
 
   // ── Initiate inward fetch ───────────────────────────────────────────────
@@ -315,11 +327,17 @@ export default function EAusdhadhiInwardFetch({
 
   // ── Navigation — fires only when state machine says redirect ────────────
   useEffect(() => {
-    if (inwardUIState !== "redirect") return;
+    if (isDeliveryClosed || inwardUIState !== "redirect") return;
     const record = inwardRecords?.results[0];
     if (!record) return;
     navigate(`${addManuallyBasePath}?inward_record_id=${record.id}`);
-  }, [inwardUIState, inwardRecords, addManuallyBasePath, navigate]);
+  }, [
+    isDeliveryClosed,
+    inwardUIState,
+    inwardRecords,
+    addManuallyBasePath,
+    navigate,
+  ]);
 
   // ── Handlers ────────────────────────────────────────────────────────────
   function handleRetry() {
@@ -561,11 +579,12 @@ export default function EAusdhadhiInwardFetch({
             <p className="text-sm font-medium text-gray-500">
               {t("delivery_fetch_status")}
             </p>
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_COLORS[deliveryOrder.status]}`}
+            <Badge
+              className="rounded-sm"
+              variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
             >
               {t(`status_${deliveryOrder.status}`)}
-            </span>
+            </Badge>
           </div>
           {deliveryOrder.note && (
             <div>
@@ -584,7 +603,7 @@ export default function EAusdhadhiInwardFetch({
               {deliveryOrder.created_by.last_name}
             </p>
             <p className="text-xs text-gray-500">
-              {new Date(deliveryOrder.created_date).toLocaleString()}
+              {formatDateTime(deliveryOrder.created_date, "DD/MM/YYYY hh:mm A")}
             </p>
           </div>
           <div>
@@ -592,17 +611,17 @@ export default function EAusdhadhiInwardFetch({
               {t("delivery_fetch_inward_date")}
             </p>
             <p className="text-base font-semibold text-gray-900">
-              {inward_date
-                ? new Date(inward_date).toLocaleDateString()
-                : "—"}
+              {formatDateTime(inward_date)}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="border border-gray-200 rounded-lg bg-white py-10 shadow-sm">
-        {renderInwardSection()}
-      </div>
+      {!isDeliveryClosed && (
+        <div className="border border-gray-200 rounded-lg bg-white py-10 shadow-sm">
+          {renderInwardSection()}
+        </div>
+      )}
     </div>
   );
 }

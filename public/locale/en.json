@@ -222,6 +222,7 @@
   "supply_form_marked_as_accepted_failure": "Failed to mark deliveries as accepted",
   "fetch_page_default_name": "fetching stock from e-Aushadhi",
   "drawer_no_options": "No options available",
+  "drawer_remove_supplier": "Remove supplier",
   "status_draft": "Draft",
   "status_pending": "Pending",
   "status_completed": "Completed",

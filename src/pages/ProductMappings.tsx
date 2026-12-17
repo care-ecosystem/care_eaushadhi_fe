@@ -330,7 +330,7 @@ const ProductMappings: FC<ProductMappingsProps> = ({
           </p>
         </div>
       ) : (
-        <div className="border border-gray-200 rounded-lg bg-white overflow-x-auto">
+        <div className="rounded-md bg-white">
           <Table className="table-fixed min-w-180">
             <TableHeader className="bg-gray-50 border-b border-gray-200">
               <TableRow className="hover:bg-gray-50">
@@ -367,7 +367,7 @@ const ProductMappings: FC<ProductMappingsProps> = ({
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
+                  <TableCell className="px-4 py-3 text-gray-900 whitespace-normal wrap-break-word">
                     {mapping.product_knowledge?.category?.title || "—"}
                   </TableCell>
                   <TableCell className="px-4 py-3">
@@ -380,10 +380,10 @@ const ProductMappings: FC<ProductMappingsProps> = ({
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
+                  <TableCell className="px-4 py-3 text-gray-900 whitespace-normal wrap-break-word">
                     {mapping.created_by?.first_name} {mapping.created_by?.last_name}
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-gray-900 wrap-break-word">
+                  <TableCell className="px-4 py-3 text-gray-900 whitespace-normal wrap-break-word">
                     {formatDateTime(mapping.created_date)}
                   </TableCell>
                   <TableCell className="px-4 py-3">

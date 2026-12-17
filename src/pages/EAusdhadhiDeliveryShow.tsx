@@ -3,11 +3,12 @@ import { ChevronLeft, Printer } from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import AddSupplyDeliveryForm from "@/pages/AddSupplyDeliveryForm";
-import { getDeliveryPrintPath } from "@/lib/utils";
+import { formatDateTime, getDeliveryPrintPath } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
 import {
@@ -73,13 +74,13 @@ interface InwardRecord {
   items_current_count: number;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  pending: "bg-yellow-100 text-yellow-700",
-  completed: "bg-green-100 text-green-700",
-  abandoned: "bg-red-100 text-red-700",
-  entered_in_error: "bg-red-100 text-red-700",
-};
+const STATUS_BADGE_VARIANTS = {
+  draft: "secondary",
+  pending: "yellow",
+  completed: "green",
+  abandoned: "destructive",
+  entered_in_error: "destructive",
+} as const satisfies Record<DeliveryOrder["status"], BadgeVariant>;
 
 export default function EAusdhadhiDeliveryShow({
   facilityId,
@@ -350,11 +351,12 @@ export default function EAusdhadhiDeliveryShow({
             <p className="text-sm font-medium text-gray-500">
               {t("delivery_show_status")}
             </p>
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_COLORS[deliveryOrder.status]}`}
+            <Badge
+              className="rounded-sm"
+              variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
             >
               {t(`status_${deliveryOrder.status}`)}
-            </span>
+            </Badge>
           </div>
           {deliveryOrder.note && (
             <div>
@@ -373,7 +375,7 @@ export default function EAusdhadhiDeliveryShow({
               {deliveryOrder.created_by.last_name}
             </p>
             <p className="text-xs text-gray-500">
-              {new Date(deliveryOrder.created_date).toLocaleString()}
+              {formatDateTime(deliveryOrder.created_date, "DD/MM/YYYY hh:mm A")}
             </p>
           </div>
           <div>
@@ -381,9 +383,7 @@ export default function EAusdhadhiDeliveryShow({
               {t("delivery_show_inward_date")}
             </p>
             <p className="text-base font-semibold text-gray-900">
-              {inwardRecord?.inward_date
-                ? new Date(inwardRecord.inward_date).toLocaleDateString()
-                : "—"}
+              {formatDateTime(inwardRecord?.inward_date)}
             </p>
           </div>
         </div>
@@ -447,11 +447,7 @@ export default function EAusdhadhiDeliveryShow({
                             {d.supplied_item?.batch?.lot_number ?? "—"}
                           </td>
                           <td className="px-3 py-2 text-gray-600">
-                            {d.supplied_item?.expiration_date
-                              ? new Date(
-                                d.supplied_item.expiration_date,
-                              ).toLocaleDateString()
-                              : "—"}
+                            {formatDateTime(d.supplied_item?.expiration_date, "MM/DD/YYYY")}
                           </td>
                           <td className="px-3 py-2 text-gray-600">
                             {parseFloat(d.supplied_item_quantity).toFixed(2)}{" "}
