@@ -14,7 +14,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  fieldTriggerSurface,
+  triggerFocus,
+} from "@/components/ui/field-trigger-styles";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { PlusCircle, ChevronDown, Check, Trash2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
@@ -116,6 +121,8 @@ function SupplierSelect({
 }: SupplierSelectProps) {
   const { t } = useTranslation(I18NNAMESPACE);
   const [open, setOpen] = useState(false);
+  // Option under the pointer/keyboard focus; starts on the selected one
+  const [highlighted, setHighlighted] = useState<string | undefined>();
   const ref = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.id === value);
 
@@ -132,22 +139,37 @@ function SupplierSelect({
     <div className="relative" ref={ref}>
       <button
         type="button"
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => {
+          if (disabled) return;
+          setHighlighted(value || undefined);
+          setOpen((o) => !o);
+        }}
         disabled={disabled}
-        className="w-full h-9 flex items-center justify-between border border-gray-300 rounded-md px-3 text-sm bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-100"
+        aria-expanded={open}
+        className={cn(
+          fieldTriggerSurface,
+          triggerFocus,
+          "w-full h-9 flex items-center justify-between px-3 text-sm transition-[color,box-shadow] disabled:cursor-not-allowed",
+        )}
       >
         <span
-          className={`truncate ${selected ? "text-gray-900" : "text-gray-400"}`}
+          className={cn("truncate", !selected && "text-placeholder-foreground")}
         >
           {selected?.name ?? placeholder}
         </span>
         <ChevronDown
-          className={`size-4 text-gray-400 shrink-0 ml-1 transition-transform ${open ? "rotate-180" : ""}`}
+          className={cn(
+            "text-muted-foreground size-4 shrink-0 ml-1 transition-transform",
+            open && "rotate-180",
+          )}
         />
       </button>
 
       {open && !disabled && (
-        <div className="absolute top-full left-0 z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-y-auto">
+        <div
+          role="listbox"
+          className="absolute top-full left-0 z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-y-auto p-1"
+        >
           {options.length === 0 ? (
             <p className="text-xs text-gray-400 text-center py-4">
               {t("drawer_no_options")}
@@ -157,24 +179,21 @@ function SupplierSelect({
               <button
                 key={o.id}
                 type="button"
-                className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50 text-left"
+                role="option"
+                aria-selected={value === o.id}
+                onMouseEnter={() => setHighlighted(o.id)}
+                onFocus={() => setHighlighted(o.id)}
+                className={cn(
+                  "w-full flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm text-left outline-hidden",
+                  highlighted === o.id && "bg-accent text-accent-foreground",
+                )}
                 onClick={() => {
                   onChange(o.id, o.name);
                   setOpen(false);
                 }}
               >
-                <span
-                  className={
-                    value === o.id
-                      ? "text-green-700 font-medium"
-                      : "text-gray-800"
-                  }
-                >
-                  {o.name}
-                </span>
-                {value === o.id && (
-                  <Check className="size-3.5 text-green-600 shrink-0" />
-                )}
+                <span>{o.name}</span>
+                {value === o.id && <Check className="size-4 shrink-0" />}
               </button>
             ))
           )}
@@ -793,17 +812,20 @@ export default function InstituteMappingAdmin() {
                             </div>
                             {/* Delete button only shown if more than 1 supplier exists */}
                             {canDelete && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="destructive"
+                                size="icon-sm"
+                                aria-label={t("drawer_remove_supplier")}
                                 onClick={() =>
                                   setSupplierRows((rows) =>
                                     rows.filter((r) => r.id !== s.id),
                                   )
                                 }
-                                className="text-red-600 hover:text-white hover:bg-red-600 transition-colors p-1.5 rounded-md border border-red-300 hover:border-red-600 shrink-0"
+                                className="shrink-0"
                               >
                                 <Trash2 className="size-4" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
@@ -899,17 +921,20 @@ export default function InstituteMappingAdmin() {
                             </div>
                             {/* Delete button only shown if more than 1 supplier exists */}
                             {canDelete && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="destructive"
+                                size="icon-sm"
+                                aria-label={t("drawer_remove_supplier")}
                                 onClick={() =>
                                   setNewSupplierRows((rows) =>
                                     rows.filter((_, i) => i !== idx),
                                   )
                                 }
-                                className="text-red-600 hover:text-white hover:bg-red-600 transition-colors p-1.5 rounded-md border border-red-300 hover:border-red-600 shrink-0"
+                                className="shrink-0"
                               >
                                 <Trash2 className="size-4" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
