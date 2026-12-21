@@ -15,12 +15,26 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Kbd } from "@/components/ui/kbd";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import AddSupplyDeliveryForm from "@/pages/AddSupplyDeliveryForm";
 import { formatDateTime, getDeliveryPrintPath } from "@/lib/utils";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
 import {
   DropdownMenu,
@@ -84,6 +98,22 @@ interface InwardRecord {
   items_initial_count: number;
   items_current_count: number;
 }
+
+// Same colours as care_fe's SUPPLY_DELIVERY_STATUS_COLORS and
+// SUPPLY_DELIVERY_CONDITION_COLORS.
+const SUPPLY_DELIVERY_STATUS_VARIANTS = {
+  in_progress: "blue",
+  completed: "green",
+  abandoned: "destructive",
+} as const satisfies Record<SupplyDelivery["status"], BadgeVariant>;
+
+const SUPPLY_DELIVERY_CONDITION_VARIANTS = {
+  normal: "secondary",
+  damaged: "destructive",
+} as const satisfies Record<
+  SupplyDelivery["supplied_item_condition"],
+  BadgeVariant
+>;
 
 const STATUS_BADGE_VARIANTS = {
   draft: "secondary",
@@ -263,28 +293,33 @@ export default function EAusdhadhiDeliveryShow({
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-4">
-          <button
+          <Button
+            size="icon"
+            variant="outline"
+            className="shrink-0"
             onClick={goBackToDeliveryPage}
-            className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-2 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
           >
-            <ChevronLeft className="size-4" />
-          </button>
+            <ChevronLeft />
+          </Button>
           <div>
             <h1 className="text-xl font-semibold text-gray-900">
               {deliveryOrder.name}
             </h1>
-            <p className="text-sm text-gray-500">
-              {t("delivery_show_dispatch_from")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.supplier?.name ??
-                  deliveryOrder.origin?.name ??
-                  "—"}
-              </span>{" "}
-              {t("delivery_show_to")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.destination.name}
-              </span>
-              .
+            <p className="text-sm text-gray-700">
+              <Trans
+                t={t}
+                i18nKey="delivery_request_from_to"
+                values={{
+                  from:
+                    deliveryOrder.origin?.name ||
+                    deliveryOrder.supplier?.name ||
+                    "—",
+                  to: deliveryOrder.destination?.name || "—",
+                }}
+                components={{
+                  strong: <span className="font-semibold text-gray-700" />,
+                }}
+              />
             </p>
           </div>
         </div>
@@ -360,82 +395,103 @@ export default function EAusdhadhiDeliveryShow({
         </div>
       </div>
 
-      {/* ── Delivery Info Card ── */}
-      <div className="border border-gray-200 rounded-lg bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_show_deliver_to")}
-            </p>
-            <p className="text-lg font-semibold text-gray-900">
-              {deliveryOrder.destination.name}
-            </p>
-          </div>
-          {deliveryOrder.supplier && (
+      {/* ── Delivery Info Card*/}
+      <Card>
+        <CardContent className="space-y-1 p-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_show_supplier")}
-              </p>
-              <p className="text-lg font-semibold text-gray-900">
-                {deliveryOrder.supplier.name}
-              </p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_show_deliver_to")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {deliveryOrder.destination.name}
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_show_status")}
-            </p>
-            <Badge
-              className="rounded-sm"
-              variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
-            >
-              {t(`status_${deliveryOrder.status}`)}
-            </Badge>
-          </div>
-          {deliveryOrder.note && (
+            {deliveryOrder.origin && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_show_origin")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.origin.name}
+                </div>
+              </div>
+            )}
+            {deliveryOrder.supplier && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_show_supplier")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.supplier.name}
+                </div>
+              </div>
+            )}
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_show_note")}
-              </p>
-              <p className="text-sm text-gray-700">{deliveryOrder.note}</p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_show_status")}
+              </label>
+              <div>
+                <Badge
+                  className="rounded-sm"
+                  variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
+                >
+                  {t(`status_${deliveryOrder.status}`)}
+                </Badge>
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_show_created_by")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {deliveryOrder.created_by.first_name}{" "}
-              {deliveryOrder.created_by.last_name}
-            </p>
-            <p className="text-xs text-gray-500">
-              {formatDateTime(deliveryOrder.created_date, "DD/MM/YYYY hh:mm A")}
-            </p>
+            {deliveryOrder.note && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_show_note")}
+                </label>
+                <p className="text-sm whitespace-pre-wrap">
+                  {deliveryOrder.note}
+                </p>
+              </div>
+            )}
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_show_created_by")}
+              </label>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold text-gray-950">
+                  {deliveryOrder.created_by.first_name}{" "}
+                  {deliveryOrder.created_by.last_name}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {formatDateTime(
+                    deliveryOrder.created_date,
+                    "hh:mm A; DD/MM/YYYY",
+                  )}
+                </span>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_show_inward_date")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {formatDateTime(inwardRecord?.inward_date)}
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_show_inward_date")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {formatDateTime(inwardRecord?.inward_date)}
-            </p>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* ── Supply Deliveries Section ── */}
-      <div className="border border-gray-200 rounded-lg bg-white shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-          <h2 className="text-base font-semibold text-gray-900">
+      <Card>
+        <CardHeader className="text-lg flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>
             {isRequester
               ? deliveryOrder.status === "completed"
                 ? t("delivery_show_items_updated")
                 : t("delivery_show_items_to_receive")
               : t("delivery_show_supply_deliveries")}
-          </h2>
-        </div>
+          </CardTitle>
+        </CardHeader>
 
-        <div className="p-4 space-y-4">
+        <CardContent className="p-2 space-y-4">
           {/* Loading skeleton */}
           {isLoadingItems ? (
             <div className="space-y-2 animate-pulse">
@@ -447,70 +503,87 @@ export default function EAusdhadhiDeliveryShow({
             <>
               {/* Items table */}
               {supplyDeliveries.length > 0 && (
-                <div className="rounded-md border border-gray-200 overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_product")}
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_batch")}
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_expiry")}
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_qty")}
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_condition")}
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-700">
-                          {t("delivery_show_status_col")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {supplyDeliveries.map((d) => (
-                        <tr key={d.id} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 font-medium">
-                            {d.supplied_item?.product_knowledge?.name ?? "—"}
-                          </td>
-                          <td className="px-3 py-2 text-gray-600">
-                            {d.supplied_item?.batch?.lot_number ?? "—"}
-                          </td>
-                          <td className="px-3 py-2 text-gray-600">
-                            {formatDateTime(d.supplied_item?.expiration_date, "MM/DD/YYYY")}
-                          </td>
-                          <td className="px-3 py-2 text-gray-600">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="sticky left-0 z-20 border-r border-gray-200 bg-gray-100 shadow-[1px_0_0_0_var(--color-gray-300)]">
+                        {t("delivery_show_product")}
+                      </TableHead>
+                      <TableHead>{t("delivery_show_batch")}</TableHead>
+                      <TableHead>{t("delivery_show_expiry")}</TableHead>
+                      <TableHead>{t("delivery_show_qty")}</TableHead>
+                      <TableHead>{t("delivery_show_status_col")}</TableHead>
+                      <TableHead>{t("delivery_show_condition")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="text-sm">
+                    {supplyDeliveries.map((d) => {
+                      const productId = d.supplied_item?.id;
+                      const productName =
+                        d.supplied_item?.product_knowledge?.name ?? "-";
+                      const productPath = productId
+                        ? `/facility/${facilityId}/settings/product/${productId}`
+                        : null;
+                      return (
+                        <TableRow key={d.id}>
+                          <TableCell className="sticky left-0 z-10 border-r border-gray-200 bg-white shadow-[1px_0_0_0_var(--color-gray-300)]">
+                            <div className="flex w-24 items-center gap-2 sm:w-56">
+                              {productPath ? (
+                                <a
+                                  href={productPath}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    navigate(productPath);
+                                  }}
+                                  className="min-w-0 flex-1 font-medium text-wrap wrap-anywhere text-gray-950 underline underline-offset-2"
+                                >
+                                  {productName}
+                                </a>
+                              ) : (
+                                <div className="min-w-0 flex-1 font-medium text-wrap wrap-anywhere">
+                                  {productName}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {d.supplied_item?.batch?.lot_number || "-"}
+                          </TableCell>
+                          <TableCell>
+                            {d.supplied_item?.expiration_date
+                              ? formatDateTime(d.supplied_item.expiration_date)
+                              : "-"}
+                          </TableCell>
+                          <TableCell>
                             {parseFloat(d.supplied_item_quantity).toFixed(2)}{" "}
                             {d.supplied_item?.product_knowledge?.base_unit
                               ?.display ?? ""}
-                          </td>
-                          <td className="px-3 py-2 text-gray-600 capitalize">
-                            {d.supplied_item_condition}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span
-                              className={`text-xs font-semibold px-2 py-0.5 rounded-sm whitespace-nowrap border ${
-                                d.status === "completed"
-                                  ? "bg-green-100 text-green-700 border-green-200"
-                                  : d.status === "abandoned"
-                                    ? "bg-red-100 text-red-700 border-red-200"
-                                    : d.status === "in_progress"
-                                      ? "bg-blue-100 text-blue-700 border-blue-200"
-                                      : "bg-yellow-100 text-yellow-700 border-yellow-200"
-                              }`}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={SUPPLY_DELIVERY_STATUS_VARIANTS[d.status]}
                             >
                               {t(`status_${d.status}`)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {d.supplied_item_condition && (
+                              <Badge
+                                variant={
+                                  SUPPLY_DELIVERY_CONDITION_VARIANTS[
+                                    d.supplied_item_condition
+                                  ]
+                                }
+                              >
+                                {t(`condition_${d.supplied_item_condition}`)}
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
               )}
 
               {/* Add items form — draft only */}
@@ -532,8 +605,8 @@ export default function EAusdhadhiDeliveryShow({
               )}
             </>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       <AlertDialog
         open={confirmStatus !== null}

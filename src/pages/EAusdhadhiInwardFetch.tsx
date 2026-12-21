@@ -25,7 +25,7 @@ import {
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { I18NNAMESPACE, POLL_STEP_MS, POLLING_TIMEOUT } from "@/lib/contants";
 import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
@@ -506,28 +506,33 @@ export default function EAusdhadhiInwardFetch({
     <div className="w-full px-6 py-6 space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-4">
-          <button
+          <Button
+            size="icon"
+            variant="outline"
+            className="shrink-0"
             onClick={() => navigate(returnPath)}
-            className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-2 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
           >
-            <ChevronLeft className="size-4" />
-          </button>
+            <ChevronLeft />
+          </Button>
           <div>
             <h1 className="text-xl font-semibold text-gray-900">
               {deliveryOrder.name}
             </h1>
-            <p className="text-sm text-gray-500">
-              {t("delivery_fetch_dispatch_from")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.supplier?.name ??
-                  deliveryOrder.origin?.name ??
-                  "—"}
-              </span>{" "}
-              {t("delivery_fetch_to")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.destination.name}
-              </span>
-              .
+            <p className="text-sm text-gray-700">
+              <Trans
+                t={t}
+                i18nKey="delivery_request_from_to"
+                values={{
+                  from:
+                    deliveryOrder.origin?.name ||
+                    deliveryOrder.supplier?.name ||
+                    "—",
+                  to: deliveryOrder.destination?.name || "—",
+                }}
+                components={{
+                  strong: <span className="font-semibold text-gray-700" />,
+                }}
+              />
             </p>
           </div>
         </div>

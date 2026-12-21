@@ -1,4 +1,12 @@
-import { useState, useEffect, useCallback, useMemo, useRef, memo } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  memo,
+  type RefObject,
+} from "react";
 import {
   Trash2,
   AlertCircle,
@@ -61,6 +69,7 @@ import {
   formatDateForEaushadhiAPI,
   extractGenericName,
   extractDosageFormFilter,
+  formatDateTime,
   cn,
 } from "@/lib/utils";
 import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
@@ -1238,9 +1247,9 @@ function DeliveryRowCellsImpl({
       </div>
       <div className="px-2 py-2 border-r border-gray-100">
         <Input
-          type="date"
-          value={row.expiry_date}
-          onChange={(e) => set("expiry_date", e.target.value)}
+          type="text"
+          value={row.expiry_date ? formatDateTime(row.expiry_date) : ""}
+          readOnly
           className="h-9 text-xs w-full"
           disabled
         />
@@ -1321,13 +1330,17 @@ function DeliveryRowCellsImpl({
         </div>
       </div>
       {allowDeletingInward && (
-        <div className="px-2 py-2">
-          <button
+        <div className="p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={onRemove}
-            className="p-1.5 text-gray-400 hover:text-red-500 transition-colors rounded"
+            aria-label={t("remove")}
+            title={t("remove")}
           >
             <Trash2 className="size-4" />
-          </button>
+          </Button>
         </div>
       )}
     </>
@@ -2187,6 +2200,97 @@ export default function AddSupplyDeliveryForm({
   );
 }
 
+// ─── Page-scroll virtualization ────────────────────────────────────────────
+// The rows are virtualized against where the table sits in the viewport
+// rather than against a particular scroll container. Scroll events are
+// caught from every element (capture phase), so this works whichever element
+// scrolls the page (the window, or a layout container in the host app)
+// without relying on any of the host app's markup or class names.
+
+const ROW_ESTIMATE_PX = 76;
+const IS_SCROLLING_RESET_MS = 150;
+
+/** How far the anchor's top edge has scrolled above the top of the viewport. */
+function scrolledPastTop(anchor: Element): number {
+  return Math.max(0, -anchor.getBoundingClientRect().top);
+}
+
+function usePageScrollVirtualizer(
+  count: number,
+  anchorRef: RefObject<HTMLDivElement | null>,
+) {
+  // The element (or window) that last scrolled the page around the table;
+  // used when the virtualizer needs to correct the scroll position.
+  const pageScrollerRef = useRef<Element | Window | null>(null);
+
+  return useVirtualizer<HTMLDivElement, Element>({
+    count,
+    estimateSize: () => ROW_ESTIMATE_PX,
+    overscan: 10,
+    getScrollElement: () => anchorRef.current,
+
+    // The visible area is the viewport.
+    observeElementRect: (_instance, cb) => {
+      const update = () =>
+        cb({ width: window.innerWidth, height: window.innerHeight });
+      update();
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    },
+
+    // The scroll offset is how far the table has moved above the viewport.
+    observeElementOffset: (instance, cb) => {
+      const anchor = instance.scrollElement;
+      if (!anchor) return;
+
+      let resetTimer: number | undefined;
+      const report = (isScrolling: boolean) =>
+        cb(scrolledPastTop(anchor), isScrolling);
+
+      const onScroll = (event: Event) => {
+        const target = event.target;
+        let scroller: Element | Window | null = null;
+        if (target === document) scroller = window;
+        else if (target instanceof Element && target.contains(anchor))
+          scroller = target;
+        // Ignore scrolling that does not move the table (e.g. a dropdown list)
+        if (!scroller) return;
+
+        pageScrollerRef.current = scroller;
+        report(true);
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(
+          () => report(false),
+          IS_SCROLLING_RESET_MS,
+        );
+      };
+      const onResize = () => report(false);
+
+      report(false);
+      document.addEventListener("scroll", onScroll, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("resize", onResize);
+      return () => {
+        document.removeEventListener("scroll", onScroll, { capture: true });
+        window.removeEventListener("resize", onResize);
+        window.clearTimeout(resetTimer);
+      };
+    },
+
+    // Called to keep the view steady when rows above it are re-measured:
+    // scroll whatever scrolls the page by the difference.
+    scrollToFn: (offset, { adjustments = 0, behavior }, instance) => {
+      const anchor = instance.scrollElement;
+      const scroller = pageScrollerRef.current;
+      if (!anchor || !scroller) return;
+      const delta = offset + adjustments + anchor.getBoundingClientRect().top;
+      if (delta !== 0) scroller.scrollBy({ top: delta, behavior });
+    },
+  });
+}
+
 // ─── Virtualized Table (CSS-grid based — header and rows share one layout) ─
 function VirtualizedDeliveryTable({
   rows,
@@ -2227,14 +2331,11 @@ function VirtualizedDeliveryTable({
   onMarkDiscrepanciesAsAccepted: () => void;
   onMarkDiscrepanciesAsError: () => void;
 }) {
-  const tableScrollRef = useRef<HTMLDivElement>(null);
-
-  const rowVirtualizer = useVirtualizer({
-    count: rows.length,
-    getScrollElement: () => tableScrollRef.current,
-    estimateSize: () => 76,
-    overscan: 10,
-  });
+  const rowsContainerRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = usePageScrollVirtualizer(
+    rows.length,
+    rowsContainerRef,
+  );
 
   const gridTemplateColumns = getGridTemplateColumns(
     allowUpdatingQuantity,
@@ -2247,13 +2348,10 @@ function VirtualizedDeliveryTable({
 
   return (
     <div className="space-y-4" style={{ scrollbarGutter: "stable" }}>
-      <div
-        ref={tableScrollRef}
-        className="rounded-md border border-gray-200 overflow-y-auto overflow-x-auto bg-white shadow-sm"
-        style={{ maxHeight: "70vh" }}
-      >
+      {/* Horizontal scroll only; vertical scrolling is left to the page. */}
+      <div className="rounded-md border border-gray-200 overflow-x-auto overflow-y-hidden bg-white shadow-sm">
         <div
-          className="sticky top-0 z-1 bg-gray-50 border-b border-gray-200 text-sm"
+          className="bg-gray-50 border-b border-gray-200 text-sm"
           style={{ minWidth: `${minTableWidth}px`, width: "100%" }}
         >
           <div className="grid" style={{ gridTemplateColumns }}>
@@ -2292,7 +2390,10 @@ function VirtualizedDeliveryTable({
           </div>
         </div>
 
-        <div style={{ minWidth: `${minTableWidth}px`, width: "100%" }}>
+        <div
+          ref={rowsContainerRef}
+          style={{ minWidth: `${minTableWidth}px`, width: "100%" }}
+        >
           <div
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
