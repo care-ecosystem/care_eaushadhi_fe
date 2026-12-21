@@ -5,14 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import Autocomplete from "@/components/ui/autocomplete";
 import { Card, CardContent } from "@/components/ui/card";
+import { FormSkeleton } from "@/components/Common/SkeletonLoading";
 import { Kbd } from "@/components/ui/kbd";
-import {
-  fieldTriggerLayout,
-  fieldTriggerSurface,
-  triggerFocus,
-} from "@/components/ui/field-trigger-styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,6 +52,7 @@ export default function EAusdhadhiDeliveryEdit({
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const { t } = useTranslation(I18NNAMESPACE);
 
   const inwardRecordId = useMemo(() => {
@@ -108,11 +105,15 @@ export default function EAusdhadhiDeliveryEdit({
     },
   });
 
+  const nameError =
+    submitAttempted && !name.trim() ? t("delivery_form_name_required") : "";
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isPending) return;
+    setSubmitAttempted(true);
     if (!name.trim()) {
-      toast.error(t("delivery_form_name_error"));
+      document.getElementById("delivery-order-name")?.focus();
       return;
     }
     updateDeliveryOrder();
@@ -120,21 +121,19 @@ export default function EAusdhadhiDeliveryEdit({
 
   if (isFetching) {
     return (
-      <div className="container mx-auto max-w-5xl py-4">
-        <Card className="space-y-4 p-4 animate-pulse">
-          <div className="h-4 w-1/3 rounded bg-muted" />
-          <div className="h-9 rounded bg-muted" />
-          <div className="h-4 w-1/4 rounded bg-muted" />
-          <div className="h-9 rounded bg-muted" />
-          <div className="h-4 w-1/5 rounded bg-muted" />
-          <div className="h-20 rounded bg-muted" />
-        </Card>
+      <div className="container mx-auto max-w-3xl">
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold text-gray-900">
+            {t("delivery_form_edit_title")}
+          </h1>
+        </div>
+        <FormSkeleton rows={10} />
       </div>
     );
   }
 
   const status = existingOrder?.status;
-  const vendorName = existingOrder?.supplier?.name ?? "";
+  const vendor = existingOrder?.supplier;
 
   return (
     <div className="container mx-auto max-w-5xl py-4">
@@ -166,7 +165,10 @@ export default function EAusdhadhiDeliveryEdit({
             {/* Name + Vendor/Distributor */}
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="delivery-order-name">
+                <Label
+                  htmlFor="delivery-order-name"
+                  className={cn(nameError && "text-destructive")}
+                >
                   {t("delivery_form_name_label")}
                 </Label>
                 <Input
@@ -175,53 +177,37 @@ export default function EAusdhadhiDeliveryEdit({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("delivery_form_name_placeholder")}
+                  aria-invalid={!!nameError}
+                  aria-describedby={
+                    nameError ? "delivery-order-name-error" : undefined
+                  }
                   autoFocus
                 />
+                {nameError && (
+                  <p
+                    id="delivery-order-name-error"
+                    className="text-sm text-destructive"
+                  >
+                    {nameError}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-2">
                 <Label htmlFor="delivery-order-vendor">
                   {t("delivery_form_vendor_label")}
                 </Label>
-                <ButtonGroup className="w-full min-w-0">
-                  <button
-                    id="delivery-order-vendor"
-                    type="button"
-                    role="combobox"
-                    aria-expanded={false}
-                    disabled
-                    title={vendorName || undefined}
-                    className={cn(
-                      fieldTriggerLayout,
-                      fieldTriggerSurface,
-                      triggerFocus,
-                      "min-w-0 flex-1 justify-between font-normal",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "w-0 min-w-0 flex-1 truncate text-left",
-                        !vendorName && "text-muted-foreground",
-                      )}
-                    >
-                      {vendorName || t("delivery_form_vendor_placeholder")}
-                    </span>
-                  </button>
-                  {vendorName && (
-                    <button
-                      type="button"
-                      aria-label={t("clear")}
-                      disabled
-                      className={cn(
-                        fieldTriggerSurface,
-                        triggerFocus,
-                        "inline-flex size-12 shrink-0 items-center justify-center md:size-10",
-                      )}
-                    >
-                      <X aria-hidden="true" className="size-4" />
-                    </button>
-                  )}
-                </ButtonGroup>
+                <Autocomplete
+                  id="delivery-order-vendor"
+                  options={
+                    vendor ? [{ value: vendor.id, label: vendor.name }] : []
+                  }
+                  value={vendor?.id ?? ""}
+                  onChange={() => {}}
+                  placeholder={t("delivery_form_vendor_placeholder")}
+                  disabled
+                  showClearWhenDisabled
+                />
               </div>
             </div>
 

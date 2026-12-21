@@ -1,10 +1,29 @@
-import { ChevronLeft, Loader2Icon, RefreshCw, PencilLine, EllipsisVertical } from "lucide-react";
+import {
+  Ban,
+  ChevronLeft,
+  CircleAlert,
+  Loader2Icon,
+  RefreshCw,
+  PencilLine,
+  EllipsisVertical,
+} from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -129,6 +148,9 @@ export default function EAusdhadhiInwardFetch({
 
   const [isRetrying, setIsRetrying] = useState(false);
   const [fetchTimedOut, setFetchTimedOut] = useState(false);
+  const [confirmStatus, setConfirmStatus] = useState<
+    "entered_in_error" | "abandoned" | null
+  >(null);
   const fetchTimedOutRef = useRef(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -526,29 +548,29 @@ export default function EAusdhadhiInwardFetch({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {/* Mark as Entered in Error */}
-              <DropdownMenuItem
-                onClick={() =>
-                  updateStatus({
-                    status: "entered_in_error",
-                    note: "",
-                  })
-                }
-                disabled={isUpdating}
-              >
-                <span>{t("delivery_show_mark_entered_in_error")}</span>
+              <DropdownMenuItem asChild>
+                <Button
+                  variant="ghost"
+                  onClick={() => setConfirmStatus("entered_in_error")}
+                  disabled={isUpdating}
+                  className="w-full flex justify-stretch"
+                >
+                  <CircleAlert className="size-4" />
+                  <span>{t("delivery_show_mark_entered_in_error")}</span>
+                </Button>
               </DropdownMenuItem>
 
               {/* Mark as Abandoned */}
-              <DropdownMenuItem
-                onClick={() =>
-                  updateStatus({
-                    status: "abandoned",
-                    note: "",
-                  })
-                }
-                disabled={isUpdating}
-              >
-                <span>{t("delivery_show_mark_abandoned")}</span>
+              <DropdownMenuItem asChild>
+                <Button
+                  variant="ghost"
+                  onClick={() => setConfirmStatus("abandoned")}
+                  disabled={isUpdating}
+                  className="w-full flex justify-stretch"
+                >
+                  <Ban className="size-4" />
+                  <span>{t("delivery_show_mark_abandoned")}</span>
+                </Button>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -622,6 +644,44 @@ export default function EAusdhadhiInwardFetch({
           {renderInwardSection()}
         </div>
       )}
+
+      <AlertDialog
+        open={confirmStatus !== null}
+        onOpenChange={(open) => !open && setConfirmStatus(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="capitalize">
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_mark_entered_in_error")
+                : t("delivery_show_mark_abandoned")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_entered_in_error_confirmation")
+                : t("delivery_show_abandoned_confirmation")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isUpdating}
+              onClick={() => {
+                if (confirmStatus) {
+                  updateStatus({ status: confirmStatus, note: "" });
+                }
+                setConfirmStatus(null);
+              }}
+            >
+              {t("confirm")}
+              <Kbd variant="destructive" data-shortcut-id="submit-action">
+                ⇧ + ENTER
+              </Kbd>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
