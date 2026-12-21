@@ -1,12 +1,32 @@
-import { ChevronLeft, Loader2Icon, RefreshCw, PencilLine, EllipsisVertical } from "lucide-react";
+import {
+  Ban,
+  ChevronLeft,
+  CircleAlert,
+  Loader2Icon,
+  RefreshCw,
+  PencilLine,
+  EllipsisVertical,
+} from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
-import { useTranslation } from "react-i18next";
+import { Card, CardContent } from "@/components/ui/card";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { I18NNAMESPACE, POLL_STEP_MS, POLLING_TIMEOUT } from "@/lib/contants";
 import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
@@ -129,6 +149,9 @@ export default function EAusdhadhiInwardFetch({
 
   const [isRetrying, setIsRetrying] = useState(false);
   const [fetchTimedOut, setFetchTimedOut] = useState(false);
+  const [confirmStatus, setConfirmStatus] = useState<
+    "entered_in_error" | "abandoned" | null
+  >(null);
   const fetchTimedOutRef = useRef(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -484,28 +507,33 @@ export default function EAusdhadhiInwardFetch({
     <div className="w-full px-6 py-6 space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-4">
-          <button
+          <Button
+            size="icon"
+            variant="outline"
+            className="shrink-0"
             onClick={() => navigate(returnPath)}
-            className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-2 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
           >
-            <ChevronLeft className="size-4" />
-          </button>
+            <ChevronLeft />
+          </Button>
           <div>
             <h1 className="text-xl font-semibold text-gray-900">
               {deliveryOrder.name}
             </h1>
-            <p className="text-sm text-gray-500">
-              {t("delivery_fetch_dispatch_from")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.supplier?.name ??
-                  deliveryOrder.origin?.name ??
-                  "—"}
-              </span>{" "}
-              {t("delivery_fetch_to")}{" "}
-              <span className="font-medium">
-                {deliveryOrder.destination.name}
-              </span>
-              .
+            <p className="text-sm text-gray-700">
+              <Trans
+                t={t}
+                i18nKey="delivery_request_from_to"
+                values={{
+                  from:
+                    deliveryOrder.origin?.name ||
+                    deliveryOrder.supplier?.name ||
+                    "—",
+                  to: deliveryOrder.destination?.name || "—",
+                }}
+                components={{
+                  strong: <span className="font-semibold text-gray-700" />,
+                }}
+              />
             </p>
           </div>
         </div>
@@ -526,102 +554,159 @@ export default function EAusdhadhiInwardFetch({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {/* Mark as Entered in Error */}
-              <DropdownMenuItem
-                onClick={() =>
-                  updateStatus({
-                    status: "entered_in_error",
-                    note: "",
-                  })
-                }
-                disabled={isUpdating}
-              >
-                <span>{t("delivery_show_mark_entered_in_error")}</span>
+              <DropdownMenuItem asChild>
+                <Button
+                  variant="ghost"
+                  onClick={() => setConfirmStatus("entered_in_error")}
+                  disabled={isUpdating}
+                  className="w-full flex justify-stretch"
+                >
+                  <CircleAlert className="size-4" />
+                  <span>{t("delivery_show_mark_entered_in_error")}</span>
+                </Button>
               </DropdownMenuItem>
 
               {/* Mark as Abandoned */}
-              <DropdownMenuItem
-                onClick={() =>
-                  updateStatus({
-                    status: "abandoned",
-                    note: "",
-                  })
-                }
-                disabled={isUpdating}
-              >
-                <span>{t("delivery_show_mark_abandoned")}</span>
+              <DropdownMenuItem asChild>
+                <Button
+                  variant="ghost"
+                  onClick={() => setConfirmStatus("abandoned")}
+                  disabled={isUpdating}
+                  className="w-full flex justify-stretch"
+                >
+                  <Ban className="size-4" />
+                  <span>{t("delivery_show_mark_abandoned")}</span>
+                </Button>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </div>
 
-      <div className="border border-gray-200 rounded-lg bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_deliver_to")}
-            </p>
-            <p className="text-lg font-semibold text-gray-900">
-              {deliveryOrder.destination.name}
-            </p>
-          </div>
-          {deliveryOrder.supplier && (
+      <Card>
+        <CardContent className="space-y-1 p-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_fetch_supplier")}
-              </p>
-              <p className="text-lg font-semibold text-gray-900">
-                {deliveryOrder.supplier.name}
-              </p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_deliver_to")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {deliveryOrder.destination.name}
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_status")}
-            </p>
-            <Badge
-              className="rounded-sm"
-              variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
-            >
-              {t(`status_${deliveryOrder.status}`)}
-            </Badge>
-          </div>
-          {deliveryOrder.note && (
+            {deliveryOrder.origin && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_show_origin")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.origin.name}
+                </div>
+              </div>
+            )}
+            {deliveryOrder.supplier && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_fetch_supplier")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.supplier.name}
+                </div>
+              </div>
+            )}
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_fetch_note")}
-              </p>
-              <p className="text-sm text-gray-700">{deliveryOrder.note}</p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_status")}
+              </label>
+              <div>
+                <Badge
+                  className="rounded-sm"
+                  variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
+                >
+                  {t(`status_${deliveryOrder.status}`)}
+                </Badge>
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_created_by")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {deliveryOrder.created_by.first_name}{" "}
-              {deliveryOrder.created_by.last_name}
-            </p>
-            <p className="text-xs text-gray-500">
-              {formatDateTime(deliveryOrder.created_date, "DD/MM/YYYY hh:mm A")}
-            </p>
+            {deliveryOrder.note && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_fetch_note")}
+                </label>
+                <p className="text-sm whitespace-pre-wrap">
+                  {deliveryOrder.note}
+                </p>
+              </div>
+            )}
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_created_by")}
+              </label>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold text-gray-950">
+                  {deliveryOrder.created_by.first_name}{" "}
+                  {deliveryOrder.created_by.last_name}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {formatDateTime(
+                    deliveryOrder.created_date,
+                    "hh:mm A; DD/MM/YYYY",
+                  )}
+                </span>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_inward_date")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {formatDateTime(inward_date)}
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_inward_date")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {formatDateTime(inward_date)}
-            </p>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {!isDeliveryClosed && (
-        <div className="border border-gray-200 rounded-lg bg-white py-10 shadow-sm">
-          {renderInwardSection()}
-        </div>
+        <Card className="py-10">{renderInwardSection()}</Card>
       )}
+
+      <AlertDialog
+        open={confirmStatus !== null}
+        onOpenChange={(open) => !open && setConfirmStatus(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="capitalize">
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_mark_entered_in_error")
+                : t("delivery_show_mark_abandoned")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_entered_in_error_confirmation")
+                : t("delivery_show_abandoned_confirmation")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isUpdating}
+              onClick={() => {
+                if (confirmStatus) {
+                  updateStatus({ status: confirmStatus, note: "" });
+                }
+                setConfirmStatus(null);
+              }}
+            >
+              {t("confirm")}
+              <Kbd variant="destructive" data-shortcut-id="submit-action">
+                ⇧ + ENTER
+              </Kbd>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
