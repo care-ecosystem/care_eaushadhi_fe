@@ -347,7 +347,10 @@ interface ItemAvailability {
   availableUnits: number;
 }
 
-function consumedKey(productKnowledgeId: string, batchLotNumber: string): string {
+function consumedKey(
+  productKnowledgeId: string,
+  batchLotNumber: string,
+): string {
   return `${productKnowledgeId}::${batchLotNumber}`;
 }
 
@@ -494,7 +497,8 @@ function computeInputQuantityDiscrepancies(
 
       discrepancies.push({
         drug_name:
-          groupRows[0].eaushadhi_drug_name || groupRows[0].product_knowledge_name,
+          groupRows[0].eaushadhi_drug_name ||
+          groupRows[0].product_knowledge_name,
         available_qty: availableUnits / (representativePackSize || 1),
         accepted_qty: enteredUnitsTotal / (representativePackSize || 1),
         pack_size: representativePackSize,
@@ -584,8 +588,8 @@ function CreateProductKnowledgeDialog({
 
   const categories = categoriesData?.results ?? [];
 
-  const { data: dosageFormsData, isFetching: isDosageFormsFetching } =
-    useQuery({
+  const { data: dosageFormsData, isFetching: isDosageFormsFetching } = useQuery(
+    {
       queryKey: [
         "valueSetExpand",
         "system-medication-form-codes",
@@ -594,19 +598,16 @@ function CreateProductKnowledgeDialog({
       queryFn: () =>
         request<{
           results: Array<{ code: string; display: string; system: string }>;
-        }>(
-          `/api/v1/valueset/expand_slug/`,
-          HttpMethod.POST,
-          {
-            slug: "system-medication-form-codes",
-            facility: facilityId,
-            search: dosageFormSearchDebounced,
-            count: 10,
-          },
-        ),
+        }>(`/api/v1/valueset/expand_slug/`, HttpMethod.POST, {
+          slug: "system-medication-form-codes",
+          facility: facilityId,
+          search: dosageFormSearchDebounced,
+          count: 10,
+        }),
       enabled: open && dosageFormOpen,
       placeholderData: keepPreviousData,
-    });
+    },
+  );
 
   const dosageForms = dosageFormsData?.results ?? [];
   const isDosageFormResultsStale =
@@ -854,39 +855,40 @@ function CreateProductKnowledgeDialog({
                       {t("create_pk_no_dosage_forms")}
                     </div>
                   )}
-                  {!isDosageFormResultsStale && dosageForms.map((form) => (
-                    <button
-                      type="button"
-                      key={form.code}
-                      role="option"
-                      aria-selected={form.code === dosageForm?.code}
-                      onMouseEnter={() => setHighlightedDosageForm(form.code)}
-                      onFocus={() => setHighlightedDosageForm(form.code)}
-                      className={cn(
-                        "relative block w-full cursor-default rounded-sm py-1.5 pl-2 pr-8 text-left text-sm outline-hidden",
-                        form.code === highlightedDosageForm &&
-                          "bg-accent text-accent-foreground",
-                      )}
-                      onClick={() => {
-                        setDosageForm({
-                          code: form.code,
-                          display: form.display,
-                          system: form.system,
-                        });
-                        setDosageFormOpen(false);
-                        setDosageFormSearch("");
-                        if (errors.dosageForm)
-                          setErrors((err) => ({ ...err, dosageForm: "" }));
-                      }}
-                    >
-                      {form.display} ({form.code})
-                      {form.code === dosageForm?.code && (
-                        <span className="pointer-events-none absolute right-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center">
-                          <CheckIcon className="size-4" />
-                        </span>
-                      )}
-                    </button>
-                  ))}
+                  {!isDosageFormResultsStale &&
+                    dosageForms.map((form) => (
+                      <button
+                        type="button"
+                        key={form.code}
+                        role="option"
+                        aria-selected={form.code === dosageForm?.code}
+                        onMouseEnter={() => setHighlightedDosageForm(form.code)}
+                        onFocus={() => setHighlightedDosageForm(form.code)}
+                        className={cn(
+                          "relative block w-full cursor-default rounded-sm py-1.5 pl-2 pr-8 text-left text-sm outline-hidden",
+                          form.code === highlightedDosageForm &&
+                            "bg-accent text-accent-foreground",
+                        )}
+                        onClick={() => {
+                          setDosageForm({
+                            code: form.code,
+                            display: form.display,
+                            system: form.system,
+                          });
+                          setDosageFormOpen(false);
+                          setDosageFormSearch("");
+                          if (errors.dosageForm)
+                            setErrors((err) => ({ ...err, dosageForm: "" }));
+                        }}
+                      >
+                        {form.display} ({form.code})
+                        {form.code === dosageForm?.code && (
+                          <span className="pointer-events-none absolute right-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center">
+                            <CheckIcon className="size-4" />
+                          </span>
+                        )}
+                      </button>
+                    ))}
                 </div>
               </PopoverContent>
             </Popover>
@@ -1013,10 +1015,7 @@ function ProductMappingSelector({
               : undefined}
           </SelectValue>
         </SelectTrigger>
-        <SelectContent
-          position="popper"
-          className="w-(--anchor-width)"
-        >
+        <SelectContent position="popper" className="w-(--anchor-width)">
           {!isSearching && searchResults.length === 0 && (
             <div className="flex flex-col items-center gap-2 py-4 px-2">
               <p className="text-xs text-gray-500">
@@ -1413,18 +1412,19 @@ export default function AddSupplyDeliveryForm({
   }, []);
 
   // Step 1: Fetch institute mappings to get supplier warehouse name
-  const { data: instituteMappings } = useQuery({
-    queryKey: ["instituteMappings", facilityId],
-    queryFn: () =>
-      request<InstituteMappingResponse>(
-        `/api/care_eaushadhi/institute-mappings/`,
-        HttpMethod.GET,
-        {
-          facility_id: facilityId,
-        },
-      ),
-    enabled: !!facilityId,
-  });
+  const { data: instituteMappings, isFetched: instituteMappingsFetched } =
+    useQuery({
+      queryKey: ["instituteMappings", facilityId],
+      queryFn: () =>
+        request<InstituteMappingResponse>(
+          `/api/care_eaushadhi/institute-mappings/`,
+          HttpMethod.GET,
+          {
+            facility_id: facilityId,
+          },
+        ),
+      enabled: !!facilityId,
+    });
 
   const { data: supplyDeliveriesData } = useQuery({
     queryKey: ["supplyDeliveriesForOrder", deliveryOrderId, facilityId],
@@ -1447,7 +1447,6 @@ export default function AddSupplyDeliveryForm({
     [supplyDeliveriesData],
   );
 
-
   const supplierWarehouseName = useMemo(() => {
     if (!supplierId || !instituteMappings?.results?.[0]) return null;
 
@@ -1456,7 +1455,7 @@ export default function AddSupplyDeliveryForm({
       (sm) => sm.supplier_id === supplierId,
     );
 
-    return supplierMapping?.supplier_name ?? null;
+    return supplierMapping?.eaushadhi_warehouse_name || null;
   }, [supplierId, instituteMappings]);
 
   const [allInwardItems, setAllInwardItems] = useState<InwardItem[]>([]);
@@ -1549,6 +1548,7 @@ export default function AddSupplyDeliveryForm({
 
   useEffect(() => {
     if (initializationRef.current) return;
+    if (!instituteMappingsFetched) return;
 
     if (
       inwardRecordId &&
@@ -1559,7 +1559,7 @@ export default function AddSupplyDeliveryForm({
       setPaginationInProgress(true);
       fetchAllInwardRecordPages().finally(() => {});
     }
-  }, [inwardRecordId, fetchAllInwardRecordPages]);
+  }, [inwardRecordId, instituteMappingsFetched, fetchAllInwardRecordPages]);
 
   const inwardRecord = useMemo(() => {
     if (!inwardRecordMeta) return null;
@@ -1594,8 +1594,6 @@ export default function AddSupplyDeliveryForm({
     }
     return map;
   }, [defaultMappingsData, paginationInProgress]);
-
-
 
   const itemAvailabilityMap = useMemo(() => {
     const map = new Map<string, ItemAvailability>();
@@ -1687,7 +1685,6 @@ export default function AddSupplyDeliveryForm({
       setRows(newRows);
       setPrefillError("");
     } catch (err: any) {
-
       const errorMsg = err?.message || t("supply_form_prefill_error");
 
       setPrefillError(errorMsg);
@@ -1879,9 +1876,10 @@ export default function AddSupplyDeliveryForm({
       } else {
         const firstFailed = err.failed?.[0];
         toast.error(
-          `Failed: ${(firstFailed?.data as any)?.detail ??
-          firstFailed?.status_code ??
-          t("supply_form_unexpected_error")
+          `Failed: ${
+            (firstFailed?.data as any)?.detail ??
+            firstFailed?.status_code ??
+            t("supply_form_unexpected_error")
           }`,
         );
       }
@@ -2141,15 +2139,14 @@ export default function AddSupplyDeliveryForm({
               setPaginationInProgress(true);
               initializationRef.current = false;
 
-              fetchAllInwardRecordPages().finally(() => { });
+              fetchAllInwardRecordPages().finally(() => {});
             } catch (err: any) {
               const errorMsg = err?.message || t("supply_form_refresh_error");
               toast.error(errorMsg);
             }
 
             setPaginationInProgress(false);
-          }
-          }
+          }}
           disabled={isFetching || !inwardDate}
           className="flex items-center gap-2"
         >
@@ -2160,7 +2157,7 @@ export default function AddSupplyDeliveryForm({
               ? t("supply_form_check_new_items")
               : t("supply_form_retry_sync")}
         </Button>
-      </div >
+      </div>
     );
   }
 
@@ -2281,8 +2278,9 @@ function VirtualizedDeliveryTable({
               </div>
             )}
             <div
-              className={`px-3 py-2 text-left text-sm font-semibold text-gray-700 ${allowDeletingInward ? "border-r border-gray-200" : ""
-                }`}
+              className={`px-3 py-2 text-left text-sm font-semibold text-gray-700 ${
+                allowDeletingInward ? "border-r border-gray-200" : ""
+              }`}
             >
               {t("supply_form_col_qty_in_units")}
             </div>
