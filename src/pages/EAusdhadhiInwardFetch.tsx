@@ -25,6 +25,7 @@ import {
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { I18NNAMESPACE, POLL_STEP_MS, POLLING_TIMEOUT } from "@/lib/contants";
@@ -582,72 +583,91 @@ export default function EAusdhadhiInwardFetch({
         )}
       </div>
 
-      <div className="border border-gray-200 rounded-lg bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_deliver_to")}
-            </p>
-            <p className="text-lg font-semibold text-gray-900">
-              {deliveryOrder.destination.name}
-            </p>
-          </div>
-          {deliveryOrder.supplier && (
+      <Card>
+        <CardContent className="space-y-1 p-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_fetch_supplier")}
-              </p>
-              <p className="text-lg font-semibold text-gray-900">
-                {deliveryOrder.supplier.name}
-              </p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_deliver_to")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {deliveryOrder.destination.name}
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_status")}
-            </p>
-            <Badge
-              className="rounded-sm"
-              variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
-            >
-              {t(`status_${deliveryOrder.status}`)}
-            </Badge>
-          </div>
-          {deliveryOrder.note && (
+            {deliveryOrder.origin && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_show_origin")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.origin.name}
+                </div>
+              </div>
+            )}
+            {deliveryOrder.supplier && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_fetch_supplier")}
+                </label>
+                <div className="text-lg font-semibold text-gray-950">
+                  {deliveryOrder.supplier.name}
+                </div>
+              </div>
+            )}
             <div>
-              <p className="text-sm font-medium text-gray-500">
-                {t("delivery_fetch_note")}
-              </p>
-              <p className="text-sm text-gray-700">{deliveryOrder.note}</p>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_status")}
+              </label>
+              <div>
+                <Badge
+                  className="rounded-sm"
+                  variant={STATUS_BADGE_VARIANTS[deliveryOrder.status]}
+                >
+                  {t(`status_${deliveryOrder.status}`)}
+                </Badge>
+              </div>
             </div>
-          )}
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_created_by")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {deliveryOrder.created_by.first_name}{" "}
-              {deliveryOrder.created_by.last_name}
-            </p>
-            <p className="text-xs text-gray-500">
-              {formatDateTime(deliveryOrder.created_date, "DD/MM/YYYY hh:mm A")}
-            </p>
+            {deliveryOrder.note && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {t("delivery_fetch_note")}
+                </label>
+                <p className="text-sm whitespace-pre-wrap">
+                  {deliveryOrder.note}
+                </p>
+              </div>
+            )}
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_created_by")}
+              </label>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold text-gray-950">
+                  {deliveryOrder.created_by.first_name}{" "}
+                  {deliveryOrder.created_by.last_name}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {formatDateTime(
+                    deliveryOrder.created_date,
+                    "hh:mm A; DD/MM/YYYY",
+                  )}
+                </span>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">
+                {t("delivery_fetch_inward_date")}
+              </label>
+              <div className="text-lg font-semibold text-gray-950">
+                {formatDateTime(inward_date)}
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">
-              {t("delivery_fetch_inward_date")}
-            </p>
-            <p className="text-base font-semibold text-gray-900">
-              {formatDateTime(inward_date)}
-            </p>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {!isDeliveryClosed && (
-        <div className="border border-gray-200 rounded-lg bg-white py-10 shadow-sm">
-          {renderInwardSection()}
-        </div>
+        <Card className="py-10">{renderInwardSection()}</Card>
       )}
 
       <AlertDialog
