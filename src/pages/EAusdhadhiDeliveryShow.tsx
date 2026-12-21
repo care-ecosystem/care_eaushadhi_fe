@@ -1,6 +1,7 @@
-import { useMemo, useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { Ban, ChevronLeft, CircleAlert, Edit, Printer } from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
+import { useKeyboardShortcut } from "@/hooks/useKeyboardShortcut";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -242,31 +243,7 @@ export default function EAusdhadhiDeliveryShow({
   const approve = () =>
     updateStatus({ status: "pending", note: deliveryOrder?.note });
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.key.toLowerCase() !== "m") return;
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          "input, textarea, select, [contenteditable=''], [contenteditable='true']",
-        ) ||
-        document.querySelector(
-          "[role='dialog'][data-open], [role='alertdialog'][data-open], [role='menu'][data-open], [role='listbox']",
-        )
-      ) {
-        return;
-      }
-      const button = document
-        .querySelector("[data-shortcut-id='mark-as']")
-        ?.closest("button");
-      if (!button || button.disabled) return;
-      e.preventDefault();
-      button.click();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  useKeyboardShortcut("m", approve, { enabled: canApprove });
 
   if (isLoading) {
     return (

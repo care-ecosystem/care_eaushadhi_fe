@@ -2,6 +2,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -168,10 +177,10 @@ function SupplierSelect({
       {open && !disabled && (
         <div
           role="listbox"
-          className="absolute top-full left-0 z-50 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-y-auto p-1"
+          className="absolute top-full left-0 z-50 mt-1 w-full bg-popover text-popover-foreground ring-1 ring-foreground/10 rounded-md shadow-md max-h-48 overflow-y-auto p-1"
         >
           {options.length === 0 ? (
-            <p className="text-xs text-gray-400 text-center py-4">
+            <p className="text-xs text-muted-foreground text-center py-4">
               {t("drawer_no_options")}
             </p>
           ) : (
@@ -556,100 +565,84 @@ export default function InstituteMappingAdmin() {
       </div>
 
       {/* Table */}
-      <div className="border border-gray-200 rounded-lg bg-white overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {t("admin_col_facility")}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {t("admin_col_institute_id")}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {t("admin_col_suppliers")}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {t("admin_col_default_warehouse")}
-              </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                {t("admin_col_actions")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {isLoading ? (
-              [1, 2, 3].map((i) => (
-                <tr key={i} className="animate-pulse">
-                  <td className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 rounded w-32" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 rounded w-20" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 rounded w-16" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 rounded w-24" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="h-4 bg-gray-200 rounded w-10" />
-                  </td>
-                </tr>
-              ))
-            ) : mappings.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-4 py-8 text-center text-gray-400 text-sm"
-                >
-                  {t("admin_no_mappings")}
-                </td>
-              </tr>
-            ) : (
-              mappings.map((m) => {
-                const defaultSupplier = m.supplier_mappings.find(
-                  (s) => s.is_default,
-                );
-                const facilityName =
-                  facilities.find((f) => f.id === m.facility_id)?.name ??
-                  m.facility_id;
-                return (
-                  <tr key={m.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-900">
-                      {facilityName}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
-                        {m.eaushadhi_institute_id}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {m.supplier_mappings.length} &nbsp;
-                      {m.supplier_mappings.length !== 1
-                        ? t("admin_supplier_plural")
-                        : t("admin_supplier_single")}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {defaultSupplier?.supplier_name ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openDrawer(m)}
-                      >
-                        {t("admin_edit")}
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("admin_col_facility")}</TableHead>
+            <TableHead>{t("admin_col_institute_id")}</TableHead>
+            <TableHead>{t("admin_col_suppliers")}</TableHead>
+            <TableHead>{t("admin_col_default_warehouse")}</TableHead>
+            <TableHead>{t("admin_col_actions")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
+            [1, 2, 3].map((i) => (
+              <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className="h-4 w-32" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-10" />
+                  </TableCell>
+              </TableRow>
+            ))
+          ) : mappings.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={5}
+                className="py-8 text-center text-muted-foreground"
+              >
+                {t("admin_no_mappings")}
+              </TableCell>
+            </TableRow>
+          ) : (
+            mappings.map((m) => {
+              const defaultSupplier = m.supplier_mappings.find(
+                (s) => s.is_default,
+              );
+              const facilityName =
+                facilities.find((f) => f.id === m.facility_id)?.name ??
+                m.facility_id;
+              return (
+                <TableRow key={m.id}>
+                  <TableCell className="font-medium">{facilityName}</TableCell>
+                  <TableCell>
+                    <span className="rounded bg-muted-background px-2 py-0.5 font-mono text-xs">
+                      {m.eaushadhi_institute_id}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {m.supplier_mappings.length} &nbsp;
+                    {m.supplier_mappings.length !== 1
+                      ? t("admin_supplier_plural")
+                      : t("admin_supplier_single")}
+                  </TableCell>
+                  <TableCell>{defaultSupplier?.supplier_name ?? "—"}</TableCell>
+                  <TableCell>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openDrawer(m)}
+                    >
+                      {t("admin_edit")}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
 
       {/* Drawer */}
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -777,7 +770,7 @@ export default function InstituteMappingAdmin() {
                     return (
                       <div
                         key={s.id}
-                        className="border border-gray-200 rounded-lg p-3 space-y-3"
+                        className="border border-border rounded-lg p-3 space-y-3"
                       >
                         <div className="space-y-2">
                           <label className="text-xs font-medium text-gray-600">
@@ -886,7 +879,7 @@ export default function InstituteMappingAdmin() {
                     return (
                       <div
                         key={s.tempId}
-                        className="border border-gray-200 rounded-lg p-3 space-y-3"
+                        className="border border-border rounded-lg p-3 space-y-3"
                       >
                         <div className="space-y-2">
                           <label className="text-xs font-medium text-gray-600">
@@ -983,14 +976,15 @@ export default function InstituteMappingAdmin() {
                 {/* Add another supplier - only show if suppliers available */}
                 {suppliers.length >
                   supplierRows.length + newSupplierRows.length && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={addNewSupplierRow}
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 text-sm text-green-700 hover:text-green-800 border border-dashed border-green-300 rounded-lg py-2 hover:bg-green-50 transition-colors"
+                    className="mt-3 w-full border-dashed border-primary-300 text-primary-700 shadow-none hover:bg-primary-50 hover:text-primary-800"
                   >
-                    <span className="text-base">+</span>{" "}
+                    <PlusCircle className="size-4" />
                     {t("drawer_add_supplier")}
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -1166,11 +1160,10 @@ export default function InstituteMappingAdmin() {
                 saveMapping();
               }}
               disabled={isSaving || isCreating}
-              className="!bg-green-700 hover:!bg-green-800 !text-white !opacity-100 flex items-center gap-2"
             >
               {isSaving || isCreating
                 ? t("drawer_saving")
-                : `✓ ${t("drawer_save_mapping")}`}
+                : t("drawer_save_mapping")}
             </Button>
           </SheetFooter>
         </SheetContent>
