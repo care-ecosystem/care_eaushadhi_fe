@@ -1,10 +1,21 @@
-import { useMemo, useCallback } from "react";
-import { ChevronLeft, Printer } from "lucide-react";
+import { useMemo, useCallback, useEffect, useState } from "react";
+import { Ban, ChevronLeft, CircleAlert, Edit, Printer } from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import AddSupplyDeliveryForm from "@/pages/AddSupplyDeliveryForm";
@@ -185,6 +196,48 @@ export default function EAusdhadhiDeliveryShow({
     },
   });
 
+  const [confirmStatus, setConfirmStatus] = useState<
+    "entered_in_error" | "abandoned" | null
+  >(null);
+
+  const isDraft = deliveryOrder?.status === "draft";
+  const canApprove = isDraft && !isUpdating && supplyDeliveries.length > 0;
+
+  const goToPrint = () =>
+    navigate(getDeliveryPrintPath(facilityId, locationId, deliveryOrderId));
+  const goToEdit = () =>
+    navigate(
+      `/facility/${facilityId}/locations/${locationId}/eaushadhi/delivery/${deliveryOrderId}/edit?inward_record_id=${inwardRecordId}`,
+    );
+  const approve = () =>
+    updateStatus({ status: "pending", note: deliveryOrder?.note });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.key.toLowerCase() !== "m") return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          "input, textarea, select, [contenteditable=''], [contenteditable='true']",
+        ) ||
+        document.querySelector(
+          "[role='dialog'][data-open], [role='alertdialog'][data-open], [role='menu'][data-open], [role='listbox']",
+        )
+      ) {
+        return;
+      }
+      const button = document
+        .querySelector("[data-shortcut-id='mark-as']")
+        ?.closest("button");
+      if (!button || button.disabled) return;
+      e.preventDefault();
+      button.click();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   if (isLoading) {
     return (
       <div className="w-full px-6 py-6 max-w-5xl mx-auto">
@@ -238,45 +291,26 @@ export default function EAusdhadhiDeliveryShow({
 
         <div className="flex items-center justify-end gap-2">
           {/* Print */}
-          <Button
-            variant="outline"
-            onClick={() =>
-              navigate(getDeliveryPrintPath(facilityId, locationId, deliveryOrderId))
-            }
-            className="flex items-center gap-2"
-          >
+          <Button variant="outline" onClick={goToPrint}>
             <Printer className="size-4" /> {t("delivery_show_print")}
+            <Kbd data-shortcut-id="print-button">P</Kbd>
           </Button>
 
           {/* Edit — draft only */}
-          {deliveryOrder.status === "draft" && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                navigate(
-                  `/facility/${facilityId}/locations/${locationId}/eaushadhi/delivery/${deliveryOrderId}/edit?inward_record_id=${inwardRecordId}`,
-                )
-              }
-            >
-              {t("delivery_show_edit")}
+          {isDraft && (
+            <Button variant="outline" onClick={goToEdit}>
+              <Edit /> {t("delivery_show_edit")}
+              <Kbd data-shortcut-id="edit-button">E</Kbd>
             </Button>
           )}
 
           {/* Mark as Approved — draft only */}
-          {deliveryOrder.status === "draft" && (
-            <Button
-              onClick={() =>
-                updateStatus({
-                  status: "pending",
-                  note: deliveryOrder.note,
-                })
-              }
-              disabled={isUpdating || supplyDeliveries.length === 0}
-              className="!bg-green-700 hover:!bg-green-800 !text-white !opacity-100"
-            >
+          {isDraft && (
+            <Button onClick={approve} disabled={!canApprove}>
               {isUpdating
                 ? t("delivery_show_updating")
                 : t("delivery_show_mark_approved")}
+              <Kbd data-shortcut-id="mark-as">M</Kbd>
             </Button>
           )}
           {/* Actions Dropdown Menu */}
@@ -296,29 +330,29 @@ export default function EAusdhadhiDeliveryShow({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {/* Mark as Entered in Error */}
-                <DropdownMenuItem
-                  onClick={() =>
-                    updateStatus({
-                      status: "entered_in_error",
-                      note: "",
-                    })
-                  }
-                  disabled={isUpdating}
-                >
-                  <span>{t("delivery_show_mark_entered_in_error")}</span>
+                <DropdownMenuItem asChild>
+                  <Button
+                    variant="ghost"
+                    onClick={() => setConfirmStatus("entered_in_error")}
+                    disabled={isUpdating}
+                    className="w-full flex justify-stretch"
+                  >
+                    <CircleAlert className="size-4" />
+                    <span>{t("delivery_show_mark_entered_in_error")}</span>
+                  </Button>
                 </DropdownMenuItem>
 
                 {/* Mark as Abandoned */}
-                <DropdownMenuItem
-                  onClick={() =>
-                    updateStatus({
-                      status: "abandoned",
-                      note: "",
-                    })
-                  }
-                  disabled={isUpdating}
-                >
-                  <span>{t("delivery_show_mark_abandoned")}</span>
+                <DropdownMenuItem asChild>
+                  <Button
+                    variant="ghost"
+                    onClick={() => setConfirmStatus("abandoned")}
+                    disabled={isUpdating}
+                    className="w-full flex justify-stretch"
+                  >
+                    <Ban className="size-4" />
+                    <span>{t("delivery_show_mark_abandoned")}</span>
+                  </Button>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -500,6 +534,44 @@ export default function EAusdhadhiDeliveryShow({
           )}
         </div>
       </div>
+
+      <AlertDialog
+        open={confirmStatus !== null}
+        onOpenChange={(open) => !open && setConfirmStatus(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="capitalize">
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_mark_entered_in_error")
+                : t("delivery_show_mark_abandoned")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmStatus === "entered_in_error"
+                ? t("delivery_show_entered_in_error_confirmation")
+                : t("delivery_show_abandoned_confirmation")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isUpdating}
+              onClick={() => {
+                if (confirmStatus) {
+                  updateStatus({ status: confirmStatus, note: "" });
+                }
+                setConfirmStatus(null);
+              }}
+            >
+              {t("confirm")}
+              <Kbd variant="destructive" data-shortcut-id="submit-action">
+                ⇧ + ENTER
+              </Kbd>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

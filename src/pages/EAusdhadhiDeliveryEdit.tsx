@@ -3,21 +3,32 @@ import { X } from "lucide-react";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { Card, CardContent } from "@/components/ui/card";
+import { Kbd } from "@/components/ui/kbd";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  fieldTriggerLayout,
+  fieldTriggerSurface,
+  triggerFocus,
+} from "@/components/ui/field-trigger-styles";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/apis/query";
 import { HttpMethod } from "@/apis/types";
 import { useTranslation } from "react-i18next";
 import { I18NNAMESPACE } from "@/lib/contants";
-import { useInstituteMapping } from "@/contexts/InstituteMappingContext";
+import { cn } from "@/lib/utils";
+
+const STATUS_BADGE_VARIANTS: Record<string, BadgeVariant> = {
+  draft: "secondary",
+  pending: "yellow",
+  completed: "green",
+  abandoned: "destructive",
+  entered_in_error: "destructive",
+};
 
 interface Props {
   facilityId: string;
@@ -43,9 +54,7 @@ export default function EAusdhadhiDeliveryEdit({
 }: Props) {
   const navigate = useAppNavigate();
   const queryClient = useQueryClient();
-  const { supplierMappings } = useInstituteMapping();
   const [name, setName] = useState("");
-  const [supplier, setSupplier] = useState("");
   const [note, setNote] = useState("");
   const { t } = useTranslation(I18NNAMESPACE);
 
@@ -71,24 +80,9 @@ export default function EAusdhadhiDeliveryEdit({
   useEffect(() => {
     if (existingOrder) {
       setName(existingOrder.name ?? "");
-      setSupplier(existingOrder.supplier?.id ?? "");
       setNote(existingOrder.note ?? "");
     }
   }, [existingOrder]);
-
-  // Prepare supplier options (deduplicated by supplier_id)
-  const supplierOptions = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          supplierMappings.map((mapping) => [
-            mapping.supplier_id,
-            { id: mapping.supplier_id, name: mapping.supplier_name },
-          ]),
-        ).values(),
-      ),
-    [supplierMappings],
-  );
 
   const { mutate: updateDeliveryOrder, isPending } = useMutation({
     mutationFn: () =>
@@ -97,9 +91,6 @@ export default function EAusdhadhiDeliveryEdit({
         HttpMethod.PUT,
         {
           name,
-          supplier,
-          destination: existingOrder?.destination?.id ?? locationId,
-          origin: existingOrder?.origin?.id ?? undefined,
           note,
           status: existingOrder?.status ?? "draft",
           extensions: existingOrder?.extensions ?? {},
@@ -117,133 +108,157 @@ export default function EAusdhadhiDeliveryEdit({
     },
   });
 
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (isPending) return;
+    if (!name.trim()) {
+      toast.error(t("delivery_form_name_error"));
+      return;
+    }
+    updateDeliveryOrder();
+  }
+
   if (isFetching) {
     return (
-      <div className="container mx-auto max-w-5xl px-4 py-6">
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-4 animate-pulse">
-          <div className="h-4 bg-gray-200 rounded w-1/3" />
-          <div className="h-9 bg-gray-200 rounded" />
-          <div className="h-4 bg-gray-200 rounded w-1/4" />
-          <div className="h-9 bg-gray-200 rounded" />
-          <div className="h-4 bg-gray-200 rounded w-1/5" />
-          <div className="h-24 bg-gray-200 rounded" />
-        </div>
+      <div className="container mx-auto max-w-5xl py-4">
+        <Card className="space-y-4 p-4 animate-pulse">
+          <div className="h-4 w-1/3 rounded bg-muted" />
+          <div className="h-9 rounded bg-muted" />
+          <div className="h-4 w-1/4 rounded bg-muted" />
+          <div className="h-9 rounded bg-muted" />
+          <div className="h-4 w-1/5 rounded bg-muted" />
+          <div className="h-20 rounded bg-muted" />
+        </Card>
       </div>
     );
   }
 
+  const status = existingOrder?.status;
+  const vendorName = existingOrder?.supplier?.name ?? "";
+
   return (
-    <div className="container mx-auto max-w-5xl px-4 py-6">
+    <div className="container mx-auto max-w-5xl py-4">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
           {t("delivery_form_edit_title")}
-          {existingOrder?.status && (
-            <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600 capitalize">
-              {existingOrder.status}
-            </span>
+          {status && (
+            <Badge variant={STATUS_BADGE_VARIANTS[status] ?? "secondary"}>
+              {t(`status_${status}`)}
+            </Badge>
           )}
         </h1>
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
           onClick={() => navigate(returnPath)}
-          className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white p-2 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
         >
           <X className="size-5" />
-          <span className="sr-only">Close</span>
-        </button>
+          <span className="sr-only">{t("close")}</span>
+        </Button>
       </div>
 
-      {/* Card */}
-      <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-6 mb-6">
-        {/* Name + Vendor/Distributor */}
-        <div className="grid grid-cols-2 gap-6 items-start">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-900">
-              {t("delivery_form_name_label")}
-            </label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("delivery_form_name_placeholder")}
-              className="h-9 bg-white"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-900">
-              {t("delivery_form_vendor_label")}
-            </label>
-            <Select value={supplier} onValueChange={setSupplier}>
-              <SelectTrigger className="h-9 bg-white">
-                <SelectValue
-                  placeholder={t("delivery_form_vendor_placeholder")}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <input type="submit" hidden />
+        <Card className="p-0">
+          <CardContent className="space-y-4 rounded-md p-4">
+            {/* Name + Vendor/Distributor */}
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="delivery-order-name">
+                  {t("delivery_form_name_label")}
+                </Label>
+                <Input
+                  id="delivery-order-name"
+                  className="h-9"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t("delivery_form_name_placeholder")}
+                  autoFocus
                 />
-              </SelectTrigger>
-              <SelectContent>
-                {supplierOptions.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+              </div>
 
-        {/* Note */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-900">
-            {t("delivery_form_note_label")}{" "}
-            <span className="text-gray-500 text-sm font-normal italic">
-              {t("delivery_form_note_optional")}
-            </span>
-          </label>
-          <Textarea
-            placeholder={t("delivery_form_note_placeholder")}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={4}
-            className="bg-white resize-y"
-          />
-        </div>
-      </div>
+              <div className="grid gap-2">
+                <Label htmlFor="delivery-order-vendor">
+                  {t("delivery_form_vendor_label")}
+                </Label>
+                <ButtonGroup className="w-full min-w-0">
+                  <button
+                    id="delivery-order-vendor"
+                    type="button"
+                    role="combobox"
+                    aria-expanded={false}
+                    disabled
+                    title={vendorName || undefined}
+                    className={cn(
+                      fieldTriggerLayout,
+                      fieldTriggerSurface,
+                      triggerFocus,
+                      "min-w-0 flex-1 justify-between font-normal",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "w-0 min-w-0 flex-1 truncate text-left",
+                        !vendorName && "text-muted-foreground",
+                      )}
+                    >
+                      {vendorName || t("delivery_form_vendor_placeholder")}
+                    </span>
+                  </button>
+                  {vendorName && (
+                    <button
+                      type="button"
+                      aria-label={t("clear")}
+                      disabled
+                      className={cn(
+                        fieldTriggerSurface,
+                        triggerFocus,
+                        "inline-flex size-12 shrink-0 items-center justify-center md:size-10",
+                      )}
+                    >
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  )}
+                </ButtonGroup>
+              </div>
+            </div>
 
-      {/* Footer buttons */}
-      <div className="flex justify-end space-x-3">
-        <Button variant="outline" onClick={() => navigate(returnPath)}>
-          {t("delivery_form_cancel")}
-          <span className="ml-1.5 text-xs bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5 font-mono">
-            ESC
-          </span>
-        </Button>
-        <Button
-          disabled={isPending}
-          style={{ backgroundColor: "#15803d", color: "white", opacity: 1 }}
-          onClick={() => {
-            if (!name) {
-              toast.error(t("delivery_form_name_error"));
-              return;
-            }
-            if (!supplier) {
-              toast.error(t("delivery_form_vendor_error"));
-              return;
-            }
-            updateDeliveryOrder();
-          }}
-        >
-          {isPending ? t("delivery_form_saving") : t("delivery_form_save")}
-          <span
-            className="ml-1.5 text-xs rounded px-1.5 py-0.5 font-mono"
-            style={{
-              backgroundColor: "#166534",
-              border: "1px solid #15803d",
-              color: "white",
-            }}
+            {/* Note */}
+            <div className="grid gap-2">
+              <Label htmlFor="delivery-order-note">
+                {t("delivery_form_note_label")}
+                <span className="text-sm italic text-muted-foreground">
+                  {t("delivery_form_note_optional")}
+                </span>
+              </Label>
+              <Textarea
+                id="delivery-order-note"
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Footer buttons */}
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(returnPath)}
           >
-            ENTER
-          </span>
-        </Button>
-      </div>
+            {t("delivery_form_cancel")}
+            <Kbd data-shortcut-id="cancel-action">ESC</Kbd>
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? t("delivery_form_saving") : t("delivery_form_save")}
+            <Kbd data-shortcut-id="enter-action">ENTER</Kbd>
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -335,7 +335,6 @@ export default function EAusdhadhiDeliveryCreate({
           </label>
           <Textarea
             rows={3}
-            placeholder={t("fetch_page_note_placeholder")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="bg-white"
